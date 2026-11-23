@@ -616,3 +616,49 @@ amendment), the A and U eval passes, and any full training run. G's full
 run also waits for P's G1: if P does not fit, §7 drops the student to
 Qwen3-8B for every arm, and a G run on the 30B student would have to be
 redone.
+
+Amendment A5 — the Codex harness's G, A and U; P and P6 dropped (2026-11-23)
+------------------------------------------------------------------------------
+Recorded by Krishna Kasturi, 23 Nov 2026: Scott and Sanath gave Krishna full
+permission to run E10 as Krishna chooses. Replaces the unrecorded drafts
+(A5/A6 in `~/e10-work/amendment-drafts-A5-A6.md`, A7 in
+`~/e10-cx-work/drafts/amendment-codex-eval-modes.md`).
+
+Arms. G, A and U only, with the Codex CLI harness (0.164) in place of
+mini-swe-agent. P and P6 are dropped, so Q10.1, Q10.5 and Q10.6 (PPO vs
+GRPO) and the critic comparisons in Q10.4 are not answered; E10 answers
+Q10.2 and Q10.3 for G, and Q10.4's descriptive training numbers. A4's
+condition that G's full run waits for P's G1 no longer applies, and the
+student stays Qwen3-Coder-30B-A3B-Instruct-FP8. The mini-swe-agent arms
+(`alone`, `untrained`, `grpolora`) stay unauthorized.
+
+Harness. advisor-models `krishna/e10-codex` (Krishna's fork,
+`KKasturi-Coder/advisor-models`), not `main`: `codex_agent_server.py` serves
+`agent_server.py`'s API; a per-session proxy holds the student before its
+first step and every 5 steps for the advisor's advice, puts the advice on the
+last input item, offers only the shell tool, and caps the run at 40 steps.
+Known differences from mini-swe-agent, recorded and not fixed: Codex's own
+system prompt, a 10 s command yield (mini-swe-agent: 60 s), and Codex's
+history compaction. E7's numbers are therefore context only; A sets this
+harness's baseline.
+
+Trainer. G1's out-of-memory fix, `spark_oom.lean_forward` (advisor-models
+`e3892d0`, PR scottyUX/advisor-models#6), is on in every run. It changes no
+spec quantity, only which intermediate tensors exist.
+
+Authorized, on the Spark only, after the other lab user's GPU job has ended,
+in this order; each step stops on any failure:
+  C1  vLLM check: `e10cx-student` with one Codex request, checking that vLLM
+      0.20 accepts it and returns Qwen3-Coder tool calls correctly.
+  C2  One live Codex session on one training issue, with the advisor.
+  G1  `gate_run_codex.sh g1codex <mem>`: one training step; fixes
+      `ADVISOR_VLLM_MEM`.
+  G2  `gate_run_codex.sh g2codex <mem>`: three steps; fixes the step count,
+      295 or 150 (spec §3).
+  G   `gate_run_codex.sh fullcodex <mem> <295|150>`:
+      `exp-10_arm-grpoloracodex_split-tenacitytrain_seed-0`.
+  A, U  `eval_e10 --arm alonecodex|untrainedcodex`, passes 1–3 on the 49
+      test issues. They do not depend on G and may run before it.
+  G eval  `eval_e10 --arm grpoloracodex`, passes 1–3, on G's final export.
+The values G1 and G2 fix are written into this amendment when known:
+ADVISOR_VLLM_MEM [TBD], step count [TBD].

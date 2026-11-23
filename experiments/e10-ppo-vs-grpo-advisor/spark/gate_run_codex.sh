@@ -5,6 +5,10 @@
 #
 #   gate_run_codex.sh g1codex <advisor_vllm_mem>    one training step (memory)
 #   gate_run_codex.sh g2codex <advisor_vllm_mem>    three training steps (smoke)
+#   gate_run_codex.sh fullcodex <advisor_vllm_mem> <295|150>
+#                                                   arm G's full run (Krishna, 23 Nov 2026:
+#                                                   full permission from Scott and Sanath);
+#                                                   the step count is the one fixed at G2
 #
 # Identical to gate_run.sh except for names, ports and paths, so it can never
 # touch the mini-swe-agent setup: containers e10cx-* (not e10-*), ports
@@ -28,9 +32,17 @@
 # outside ~/e10-cx-work, ~/e10-cx-logs and the e10-hf volume (read-only).
 set -euo pipefail
 
-GATE="${1:?usage: gate_run_codex.sh g1codex|g2codex <advisor_vllm_mem>}"
-ADVISOR_VLLM_MEM="${2:?usage: gate_run_codex.sh g1codex|g2codex <advisor_vllm_mem>}"
-case "$GATE" in g1codex|g2codex) ;; *) echo "gate must be g1codex or g2codex" >&2; exit 2 ;; esac
+USAGE="usage: gate_run_codex.sh g1codex|g2codex <advisor_vllm_mem>, or fullcodex <advisor_vllm_mem> <295|150>"
+GATE="${1:?$USAGE}"
+ADVISOR_VLLM_MEM="${2:?$USAGE}"
+E10_TOTAL_STEPS=""
+case "$GATE" in
+    g1codex|g2codex) ;;
+    fullcodex)
+        E10_TOTAL_STEPS="${3:?$USAGE}"
+        case "$E10_TOTAL_STEPS" in 295|150) ;; *) echo "fullcodex steps must be 295 or 150" >&2; exit 2 ;; esac ;;
+    *) echo "$USAGE" >&2; exit 2 ;;
+esac
 SPARK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 AM="${AM:-$HOME/e10-cx/advisor-models}"
@@ -124,7 +136,7 @@ docker run --rm --name e10cx-trainer --gpus all --ipc=host --network host --shm-
     -v "$AM":/w/advisor-models -v "$RUNS":/w/runs -v "$AGENT_LOGS":"$AGENT_LOGS" \
     -v e10-hf:/root/.cache/huggingface -v "$LOGS/ray":/tmp/ray \
     -e HF_HUB_OFFLINE=1 -e RAY_DEDUP_LOGS=0 \
-    -e E10_GATE="$GATE" -e ADVISOR_VLLM_MEM="$ADVISOR_VLLM_MEM" \
+    -e E10_GATE="$GATE" -e ADVISOR_VLLM_MEM="$ADVISOR_VLLM_MEM" -e E10_TOTAL_STEPS="$E10_TOTAL_STEPS" \
     -e CKPT_ROOT=/w/runs/ckpts -e EXPORT_ROOT=/w/runs/exports \
     -e E10_AGENT_LOG_DIR="$AGENT_LOGS" \
     -e AGENT_SERVER_URL=http://127.0.0.1:8091 -e EVAL_SERVER_URL=http://127.0.0.1:8092 \
