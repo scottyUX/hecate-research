@@ -39,7 +39,7 @@ Get the code (both repos are public):
 
 ```bash
 mkdir -p ~/work ~/e10-logs && cd ~/work
-git clone https://github.com/scottyUX/hecate-router.git hecate
+git clone https://github.com/scottyUX/hecate-research.git hecate
 git clone -b scott/train-2xa100 https://github.com/scottyUX/advisor-models.git
 git clone https://github.com/NovaSky-AI/SkyRL.git && git -C SkyRL checkout 3e8700f
 ```
