@@ -10,12 +10,13 @@ When you write commands or manifests:
 - Keep limits within 20% of requests (simplest: equal) for CPU, memory and ephemeral storage.
 - Only request standard GPUs; A100, H100, H200 and GH200 quota is 0.
 - Don't install pip or conda packages onto CephFS volumes.
+- Remind me to delete pods, Jobs and volumes when I'm done; a forgotten GPU pod can get the namespace banned.
 - When something fails, have me run \`kubectl describe\` and check Events before guessing.
 - NRP policies change; if something looks off, point me to https://nrp.ai/documentation/userdocs/start/policies/.
 
 ---
 
-# Nautilus (NRP) Guide for Nath Lab
+# Nautilus (NRP) Guide for Hecate
 
 Last updated: 2026-11-29
 
@@ -218,6 +219,43 @@ kubectl cp alice-dev:/data/out ./out        # pod -> laptop
 \`\`\`
 
 For code, \`git clone\` inside the pod is usually easier than copying.
+
+## Stopping and cleaning up
+
+**Do this every time you finish.** A pod you forgot holds its GPU, so nobody else can use it, and idle GPUs are the fastest way to get the whole lab namespace banned. Finished Jobs, pods and volumes also count against the lab's 200-pod quota and storage.
+
+1. See what you have running. Your resources all start with your name:
+
+   \`\`\`bash
+   kubectl get pods,jobs,deployments,pvc | grep alice
+   \`\`\`
+2. Delete what you're done with:
+
+   \`\`\`bash
+   kubectl delete pod alice-dev        # interactive pod
+   kubectl delete job alice-train      # Job, and the pods it created
+   kubectl delete deployment alice-web # Deployment, and its pods
+   \`\`\`
+3. Delete volumes only once you've copied off anything you need. Deleting a PVC destroys its data:
+
+   \`\`\`bash
+   kubectl delete pvc alice-data
+   \`\`\`
+4. Check that nothing of yours is left:
+
+   \`\`\`bash
+   kubectl get pods,jobs,deployments,pvc | grep alice
+   \`\`\`
+
+To make Jobs clean up after themselves, add these to the Job's \`spec\`. \`activeDeadlineSeconds\` stops a runaway Job, and \`ttlSecondsAfterFinished\` deletes the Job and its pods after it ends, so read its logs before then:
+
+\`\`\`yaml
+spec:
+  activeDeadlineSeconds: 172800    # stop after 48 hours, finished or not
+  ttlSecondsAfterFinished: 86400   # delete 24 hours after it ends
+\`\`\`
+
+If a pod stays in \`Terminating\` for more than a few minutes, run \`kubectl delete pod <name> --grace-period=0 --force\`. Only do this for your own pods.
 
 ## Usage policies
 

@@ -22,6 +22,7 @@ const nav: NavItem[] = [
       { id: "files", label: "Moving files" },
     ],
   },
+  { id: "cleanup", label: "Stopping and cleaning up" },
   { id: "policies", label: "Usage policies" },
   { id: "troubleshooting", label: "Troubleshooting" },
   { id: "links", label: "Help and links" },
@@ -212,7 +213,7 @@ export function NautilusGuide() {
             Nautilus guide
           </h1>
           <p className="mt-4 text-lg leading-relaxed text-[var(--hc-body)]">
-            Running GPU jobs on the National Research Platform for Nath Lab.
+            Running GPU jobs on the National Research Platform for Hecate.
           </p>
           <p className="mt-2 text-xs text-[var(--hc-faint)]">Last checked against the cluster and NRP policy: 2026-11-29</p>
         </header>
@@ -250,7 +251,11 @@ export function NautilusGuide() {
               <Note>
                 <strong className="text-[var(--hc-ink)]">Three rules matter most.</strong> Interactive
                 pods die after 6 hours, so use Jobs for long runs. Keep requested GPUs busy, or NRP
-                bans the namespace. Delete what you are done with.
+                bans the namespace.{" "}
+                <a href="#cleanup" className="font-medium text-[var(--hc-ink)] underline decoration-[var(--hc-accent)] underline-offset-[3px]">
+                  Delete what you are done with
+                </a>
+                .
               </Note>
             </Section>
 
@@ -428,6 +433,68 @@ kubectl cp alice-dev:/data/out ./out        # pod -> laptop`}
                 </P>
               </Sub>
             </Section>
+
+            <section
+              id="cleanup"
+              className="scroll-mt-28 rounded-xl border-2 border-[var(--hc-accent)] bg-white/70 p-6 md:p-8"
+            >
+              <p className="text-[11px] font-semibold tracking-[0.14em] text-[var(--hc-accent)] uppercase">
+                Do this every time you finish
+              </p>
+              <h2 className="mt-2 text-2xl font-bold tracking-[-0.025em] text-[var(--hc-ink)]">
+                Stopping and cleaning up
+              </h2>
+              <div className="mt-5 space-y-5">
+                <P>
+                  A pod you forgot holds its GPU, so nobody else can use it, and idle GPUs are the
+                  fastest way to get the whole lab namespace banned. Finished Jobs, pods and volumes
+                  also count against the lab&rsquo;s 200-pod quota and storage.
+                </P>
+                <ol className="space-y-6">
+                  <Step n={1}>
+                    <p>See what you have running. Your resources all start with your name.</p>
+                    <CodeBlock lang="bash" code="kubectl get pods,jobs,deployments,pvc | grep alice" />
+                  </Step>
+                  <Step n={2}>
+                    <p>Delete what you&rsquo;re done with.</p>
+                    <CodeBlock
+                      lang="bash"
+                      code={`kubectl delete pod alice-dev        # interactive pod
+kubectl delete job alice-train      # Job, and the pods it created
+kubectl delete deployment alice-web # Deployment, and its pods`}
+                    />
+                  </Step>
+                  <Step n={3}>
+                    <p>
+                      Delete volumes only once you&rsquo;ve copied off anything you need.{" "}
+                      <strong className="text-[var(--hc-ink)]">Deleting a PVC destroys its data.</strong>
+                    </p>
+                    <CodeBlock lang="bash" code="kubectl delete pvc alice-data" />
+                  </Step>
+                  <Step n={4}>
+                    <p>Check that nothing of yours is left.</p>
+                    <CodeBlock lang="bash" code="kubectl get pods,jobs,deployments,pvc | grep alice" />
+                  </Step>
+                </ol>
+                <P>
+                  To make Jobs clean up after themselves, add these to the Job&rsquo;s <C>spec</C>.{" "}
+                  <C>activeDeadlineSeconds</C> stops a runaway Job, and{" "}
+                  <C>ttlSecondsAfterFinished</C> deletes the Job and its pods after it ends, so read
+                  its logs before then.
+                </P>
+                <CodeBlock
+                  lang="yaml"
+                  code={`spec:
+  activeDeadlineSeconds: 172800    # stop after 48 hours, finished or not
+  ttlSecondsAfterFinished: 86400   # delete 24 hours after it ends`}
+                />
+                <P>
+                  If a pod stays in <C>Terminating</C> for more than a few minutes, run{" "}
+                  <C>{"kubectl delete pod <name> --grace-period=0 --force"}</C>. Only do this for your
+                  own pods.
+                </P>
+              </div>
+            </section>
 
             <Section id="policies" title="Usage policies">
               <P>
