@@ -242,7 +242,7 @@ export function NautilusGuide() {
                 rows={[
                   ["Lab namespace", <C key="n">ucsc-nath-lab</C>],
                   ["Lab group", <C key="g">oidcgroup:ucsc-nath-lab</C>],
-                  ["Login", "CILogon via NRP Authentik (your UCSC account)"],
+                  ["Login", "UCSC single sign-on (your CruzID), reached from NRP's login page"],
                   ["Pod limit", "200 pods in the namespace"],
                   ["Interactive pod cap", "6 hours; at most 2 GPUs, 32 GB RAM, 16 CPU cores"],
                   ["Restricted GPUs", "A100, H100, H200, GH200: quota is 0, needs an NRP reservation"],
@@ -266,15 +266,17 @@ export function NautilusGuide() {
               </P>
               <ol className="space-y-6">
                 <Step n={1}>
-                  Log in at the <A href="https://portal.nrp.ai">NRP portal</A> with your UCSC account
-                  via CILogon. Accept the acceptable use policy.
+                  Log in at the <A href="https://portal.nrp.ai">NRP portal</A>. Pick{" "}
+                  <strong className="text-[var(--hc-ink)]">University of California, Santa Cruz</strong> as
+                  your institution, and you&rsquo;ll be sent to the UCSC login page; sign in with your
+                  CruzID. Accept the acceptable use policy.
                 </Step>
                 <Step n={2}>
                   Ask the lab admin to add you to <C>ucsc-nath-lab</C>.
                 </Step>
                 <Step n={3}>
                   <p>
-                    Install <C>kubectl</C> and the OIDC login plugin.
+                    Install <C>kubectl</C> and the <C>kubelogin</C> plugin. It&rsquo;s what lets <C>kubectl</C> open the UCSC login in your browser; you don&rsquo;t configure anything in it yourself.
                   </p>
                   <CodeBlock
                     lang="bash"
@@ -298,7 +300,7 @@ brew install int128/kubelogin/kubelogin
                   />
                 </Step>
                 <Step n={6}>
-                  <p>Check that it works. The first command opens a browser to log in.</p>
+                  <p>Check that it works. The first command opens the UCSC login in your browser.</p>
                   <CodeBlock lang="bash" code={`kubectl auth whoami\nkubectl get pods`} />
                   <p>
                     <C>Groups</C> should include <C>oidcgroup:ucsc-nath-lab</C>. If not, you

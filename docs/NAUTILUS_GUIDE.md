@@ -10,7 +10,7 @@ Our lab runs GPU jobs on Nautilus, the Kubernetes cluster of the [National Resea
 | --- | --- |
 | Lab namespace | `ucsc-nath-lab` |
 | Lab group (shown by `kubectl auth whoami`) | `oidcgroup:ucsc-nath-lab` |
-| Login | CILogon via NRP Authentik (your UCSC account) |
+| Login | UCSC single sign-on (your CruzID), reached from NRP's login page |
 | Pod limit | 200 pods in the namespace |
 | Restricted GPUs | A100, H100, H200, GH200: quota is 0, so these need a reservation from NRP |
 | Interactive pod cap | 6 hours; at most 2 GPUs, 32 GB RAM and 16 CPU cores |
@@ -21,9 +21,9 @@ Three rules matter most. Interactive pods die after 6 hours, so use Jobs for lon
 
 Setup takes about 10 minutes. You need to be added to the lab group first, so ask the lab admin before starting.
 
-1. Log in at the [NRP portal](https://portal.nrp.ai) with your UCSC account via CILogon. Accept the acceptable use policy.
+1. Log in at the [NRP portal](https://portal.nrp.ai). Pick **University of California, Santa Cruz** as your institution, and you'll be sent to the UCSC login page; sign in with your CruzID. Accept the acceptable use policy.
 2. Ask the lab admin to add you to `ucsc-nath-lab`.
-3. Install `kubectl` and the OIDC login plugin:
+3. Install `kubectl` and the `kubelogin` plugin. It's what lets `kubectl` open the UCSC login in your browser; you don't configure anything in it yourself:
 
    ```bash
    # macOS
@@ -37,7 +37,7 @@ Setup takes about 10 minutes. You need to be added to the lab group first, so as
    ```bash
    kubectl config set-context --current --namespace=ucsc-nath-lab
    ```
-6. Check that it works. The first command opens a browser to log in:
+6. Check that it works. The first command opens the UCSC login in your browser:
 
    ```bash
    kubectl auth whoami
