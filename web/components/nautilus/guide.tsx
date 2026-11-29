@@ -266,13 +266,14 @@ export function NautilusGuide() {
               </P>
               <ol className="space-y-6">
                 <Step n={1}>
-                  Log in at the <A href="https://portal.nrp.ai">NRP portal</A>. Pick{" "}
-                  <strong className="text-[var(--hc-ink)]">University of California, Santa Cruz</strong> as
-                  your institution, and you&rsquo;ll be sent to the UCSC login page; sign in with your
+                  Log in at <A href="https://nrp.ai">nrp.ai</A>. Pick{" "}
+                  <strong className="text-[var(--hc-ink)]">University of California, Santa Cruz</strong>{" "}
+                  as your institution, and you&rsquo;ll be sent to the UCSC login page; sign in with your
                   CruzID. Accept the acceptable use policy.
                 </Step>
                 <Step n={2}>
-                  Ask the lab admin to add you to <C>ucsc-nath-lab</C>.
+                  Ask the lab admin to add you to <C>ucsc-nath-lab</C>. Once you&rsquo;re added, it
+                  appears on your <A href="https://nrp.ai/namespaces">Namespaces page</A>.
                 </Step>
                 <Step n={3}>
                   <p>
@@ -287,7 +288,7 @@ brew install int128/kubelogin/kubelogin
                   />
                 </Step>
                 <Step n={4}>
-                  Download your config from the portal (&ldquo;Get config&rdquo;) and save it as{" "}
+                  Download your config from <A href="https://nrp.ai/config">nrp.ai/config</A> and save it as{" "}
                   <C>~/.kube/config</C>.
                 </Step>
                 <Step n={5}>
@@ -366,7 +367,7 @@ brew install int128/kubelogin/kubelogin
   -o custom-columns=NODE:.metadata.name,GPU:.metadata.labels.nvidia\\.com/gpu\\.product,COUNT:.status.allocatable.nvidia\\.com/gpu`}
               />
               <P>
-                The NRP <A href="https://portal.nrp.ai/resources">resources page</A> shows which GPUs
+                The NRP <A href="https://nrp.ai/viz/resources">resources page</A> shows which GPUs
                 are free right now. To pin a job to a model, add node affinity to the pod spec.
                 Listing several models gets you scheduled sooner.
               </P>
@@ -595,7 +596,7 @@ kubectl delete deployment alice-web # Deployment, and its pods`}
               <ul className="grid gap-3 sm:grid-cols-2">
                 {[
                   ["NRP documentation", "https://nrp.ai/documentation/", "Official user docs"],
-                  ["NRP portal", "https://portal.nrp.ai", "Account, namespaces, GPU availability"],
+                  ["nrp.ai", "https://nrp.ai", "Account, namespaces, GPU availability"],
                   ["Grafana", "https://grafana.nrp-nautilus.io", "GPU utilization dashboards"],
                   ["NRP Matrix chat", "https://nrp.ai/contact/", "NRP admins answer support questions"],
                 ].map(([label, href, desc]) => (

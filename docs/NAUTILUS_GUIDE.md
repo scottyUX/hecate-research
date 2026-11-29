@@ -21,8 +21,8 @@ Three rules matter most. Interactive pods die after 6 hours, so use Jobs for lon
 
 Setup takes about 10 minutes. You need to be added to the lab group first, so ask the lab admin before starting.
 
-1. Log in at the [NRP portal](https://portal.nrp.ai). Pick **University of California, Santa Cruz** as your institution, and you'll be sent to the UCSC login page; sign in with your CruzID. Accept the acceptable use policy.
-2. Ask the lab admin to add you to `ucsc-nath-lab`.
+1. Log in at [nrp.ai](https://nrp.ai). Pick **University of California, Santa Cruz** as your institution, and you'll be sent to the UCSC login page; sign in with your CruzID. Accept the acceptable use policy.
+2. Ask the lab admin to add you to `ucsc-nath-lab`. Once you're added, it appears on your [Namespaces page](https://nrp.ai/namespaces).
 3. Install `kubectl` and the `kubelogin` plugin. It's what lets `kubectl` open the UCSC login in your browser; you don't configure anything in it yourself:
 
    ```bash
@@ -31,7 +31,7 @@ Setup takes about 10 minutes. You need to be added to the lab group first, so as
    brew install int128/kubelogin/kubelogin
    # Linux / other: kubectl krew install oidc-login
    ```
-4. Download your config from the portal ("Get config") and save it as `~/.kube/config`.
+4. Download your config from [nrp.ai/config](https://nrp.ai/config) and save it as `~/.kube/config`.
 5. Set the lab namespace as your default, so you can drop `-n` from every command:
 
    ```bash
@@ -90,7 +90,7 @@ kubectl get nodes -l nvidia.com/gpu.product \
   -o custom-columns=NODE:.metadata.name,GPU:.metadata.labels.nvidia\.com/gpu\.product,COUNT:.status.allocatable.nvidia\.com/gpu
 ```
 
-The NRP [resources page](https://portal.nrp.ai/resources) shows which GPUs are free right now.
+The NRP [resources page](https://nrp.ai/viz/resources) shows which GPUs are free right now.
 
 To pin a job to a model, add node affinity to the pod spec. Listing several models gets you scheduled sooner:
 
@@ -269,6 +269,6 @@ If pods suddenly stop scheduling with quota errors, run `kubectl get resourcequo
 ### Help and links
 
 - [NRP documentation](https://nrp.ai/documentation/)
-- [NRP portal](https://portal.nrp.ai) for your account, namespaces and GPU availability
+- [nrp.ai](https://nrp.ai) for your account, [namespaces](https://nrp.ai/namespaces) and [GPU availability](https://nrp.ai/viz/resources)
 - [Grafana](https://grafana.nrp-nautilus.io) for GPU utilization
 - [NRP Matrix chat](https://nrp.ai/contact/), where NRP admins answer support questions
