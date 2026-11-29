@@ -31,7 +31,7 @@ const nav: NavItem[] = [
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-28 border-t border-[var(--hc-rule)] pt-10 first:border-t-0 first:pt-0">
+    <section id={id} className="scroll-mt-28 border-t border-[var(--hc-rule)] pt-10 first-of-type:border-t-0 first-of-type:pt-0">
       <h2 className="text-2xl font-bold tracking-[-0.025em] text-[var(--hc-ink)]">{title}</h2>
       <div className="mt-5 space-y-5">{children}</div>
     </section>
@@ -215,12 +215,6 @@ export function NautilusGuide() {
             Running GPU jobs on the National Research Platform for Nath Lab.
           </p>
           <p className="mt-2 text-xs text-[var(--hc-faint)]">Last checked against the cluster and NRP policy: 2026-11-29</p>
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <CopyForLlm text={NAUTILUS_LLM_PROMPT} />
-            <span className="text-xs text-[var(--hc-muted)]">
-              Copies this guide with instructions, ready to paste into Claude or ChatGPT.
-            </span>
-          </div>
         </header>
 
         <div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-16">
@@ -231,6 +225,13 @@ export function NautilusGuide() {
           </aside>
 
           <article className="min-w-0 max-w-[760px] space-y-14">
+            <div className="mb-8 flex flex-wrap items-center gap-3">
+              <CopyForLlm text={NAUTILUS_LLM_PROMPT} />
+              <span className="text-xs text-[var(--hc-muted)]">
+                Copies this guide with instructions, ready to paste into Claude or ChatGPT.
+              </span>
+            </div>
+
             <Section id="overview" title="Overview">
               <P>
                 Our lab runs GPU jobs on Nautilus, the Kubernetes cluster of the{" "}
