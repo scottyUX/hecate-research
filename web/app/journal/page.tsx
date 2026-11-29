@@ -59,6 +59,12 @@ export default async function JournalIndexPage() {
             Alpha architecture
           </Link>
           <Link
+            href="/nautilus"
+            className={cn(buttonVariants({ variant: "outline" }), "h-9 px-3")}
+          >
+            Nautilus guide
+          </Link>
+          <Link
             href="/journal/new"
             className={cn(buttonVariants({ variant: "outline" }), "h-9 px-3")}
           >

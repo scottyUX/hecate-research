@@ -50,6 +50,7 @@ export async function updateSession(request: NextRequest) {
     path.startsWith("/alpha/") ||
     path === "/journal" ||
     path.startsWith("/journal/") ||
+    path === "/nautilus" ||
     path === "/profile" ||
     path.startsWith("/profile/");
 
