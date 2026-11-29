@@ -1,4 +1,4 @@
-# Nautilus (NRP) Guide for Nath Lab
+# Nautilus (NRP) Guide for Hecate
 
 Last updated: 2026-11-29
 
