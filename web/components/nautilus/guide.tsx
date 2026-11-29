@@ -225,11 +225,8 @@ export function NautilusGuide() {
           </aside>
 
           <article className="min-w-0 max-w-[760px] space-y-14">
-            <div className="mb-8 flex flex-wrap items-center gap-3">
+            <div className="mb-8 flex justify-end">
               <CopyForLlm text={NAUTILUS_LLM_PROMPT} />
-              <span className="text-xs text-[var(--hc-muted)]">
-                Copies this guide with instructions, ready to paste into Claude or ChatGPT.
-              </span>
             </div>
 
             <Section id="overview" title="Overview">
