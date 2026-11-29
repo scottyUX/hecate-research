@@ -2,8 +2,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { CodeBlock } from "@/components/nautilus/code-block";
+import { CopyForLlm } from "@/components/nautilus/copy-for-llm";
 import { GuideNav, type NavItem } from "@/components/nautilus/guide-nav";
 import { SiteShell } from "@/components/site-shell";
+import { NAUTILUS_LLM_PROMPT } from "@/lib/nautilus-llm";
 
 const nav: NavItem[] = [
   { id: "overview", label: "Overview" },
@@ -213,6 +215,12 @@ export function NautilusGuide() {
             Running GPU jobs on the National Research Platform for Nath Lab.
           </p>
           <p className="mt-2 text-xs text-[var(--hc-faint)]">Last checked against the cluster and NRP policy: 2026-11-29</p>
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <CopyForLlm text={NAUTILUS_LLM_PROMPT} />
+            <span className="text-xs text-[var(--hc-muted)]">
+              Copies this guide with instructions, ready to paste into Claude or ChatGPT.
+            </span>
+          </div>
         </header>
 
         <div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-16">
