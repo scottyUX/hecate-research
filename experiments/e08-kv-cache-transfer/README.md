@@ -1,4 +1,4 @@
-# Experiment 12a, Part 1: Data Preparation
+# Experiment 8a, Part 1: Data Preparation
 
 Picks 520 FineWeb-Edu (sample-10BT) pages of exactly 1,024 Qwen3 tokens.
 Texts 0–499 are for calibration; 500–519 are held out.
