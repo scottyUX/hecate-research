@@ -662,3 +662,62 @@ in this order; each step stops on any failure:
   G eval  `eval_e10 --arm grpoloracodex`, passes 1–3, on G's final export.
 The values G1 and G2 fix are written into this amendment when known:
 ADVISOR_VLLM_MEM [TBD], step count [TBD].
+
+Amendment A6 — DRAFT, NOT RECORDED: E10 moves from the Spark to Nautilus (2026-11-30)
+-----------------------------------------------------------------------------------
+Draft by Krishna Kasturi with Claude Code, 30 Nov 2026, for review. Nothing
+below is authorized until this heading loses "DRAFT, NOT RECORDED" in a
+commit that says who approved it.
+
+Why. The Spark cannot give E10 the compute it needs: G1 attempts 1–7 ran out
+of the GB10's 128 GB unified memory, and attempt 7's projection was 4.3–8.5
+days of generation per arm. A5's arms G, A and U move to the NRP Nautilus
+cluster (namespace `ucsc-nath-lab`).
+
+What changes (hardware and plumbing only):
+  - Hardware. One pod per run with two discrete x86 GPUs: the student on one
+    (vLLM `--gpu-memory-utilization` 0.90 instead of 0.40 of the shared GB10),
+    the trainer (or, for U and the G eval, the advisor vLLM) on the other.
+    GPU type: [TBD at N0: A100-80GB if the namespace gets A100 quota, else
+    L40/L40S 48 GB]. Session and grading containers run as CPU pods.
+  - Images. x86 builds of the same software: vLLM `v0.20.0` (student),
+    upstream SkyRL `3e8700f` from `spark/skyrl-upstream.Dockerfile` (trainer),
+    E7's own x86 Tenacity image `jyangballin/swesmith.x86_64.jd_1776_tenacity.0d40e76f`
+    (A3: grades 105/105 identically to the ARM build), Codex CLI 0.164.0
+    (x86_64 musl release package). Digests recorded at N0 in `nautilus/README.md`.
+  - Containers. advisor-models `krishna/e10-nautilus`: `container_backend.py`
+    (sandbox containers as pods, driven with kubectl), `swesmith_k8s.py`
+    (swesmith's grader with a pod in place of a Docker container; test
+    command, log parser and report unchanged). The Codex proxy listens on the
+    pod IP instead of 127.0.0.1. Session creation may take up to 900 s
+    (pod scheduling and image pull) instead of 120 s.
+  - Memory. `spark_resident` (no CPU offload, no vLLM sleep) is off: on a
+    discrete GPU upstream's offload and sleep free memory as designed.
+    `spark_oom.lean_forward` stays on (A5). `trainer.flash_attn=false` and
+    `trainer.remove_microbatch_padding=false` stay as on the Spark, so the
+    trainer's code path is the one G1 attempt 7 ran.
+  - Student FP8. On Ampere (A100) vLLM runs the FP8 checkpoint with Marlin
+    weight-only kernels (Spark: Cutlass FP8); on Ada (L40/L40S) natively.
+  - Grading containers have the cluster network (Spark G0b: `--network none`).
+
+What does not change: arms (G, A, U), models, the 56/49 issues, every §2–§3
+setting (LoRA, GRPO, lengths, sampling, seeds, batch sizes, 9 advisor turns,
+5 student steps per turn, 40-step cap), rewards, run ids, the eval protocol,
+and the order of the gates.
+
+Gates, in order; each stops on any failure and needs its own go-ahead:
+  N0   setup: namespace RBAC (Role for pod create/exec), PVCs, images built,
+       mirrored and pinned, weights downloaded; `nvidia-smi` driver >= 580 on
+       the target GPU nodes (CUDA 13 images).
+  G0b' `nautilus/g0b_check_k8s.py`, 105 issues in pods, equal to
+       `spark/g0b_x86_64.jsonl` issue by issue (`compare_checks.py g0b`).
+  W'   E7's grader through `swesmith_k8s`, gold and empty patch, equal to
+       `spark/w_swesmith_arm_check.jsonl` issue by issue (`compare_checks.py w`).
+  C1, C2  as in A5, on Nautilus.
+  G1, G2  `k8s/gate-job.yaml` with GATE=g1codex / g2codex; they fix
+       ADVISOR_VLLM_MEM [TBD] and the step count, 295 or 150 [TBD].
+  G, A, U, G eval  as in A5, with `k8s/gate-job.yaml` (GATE=fullcodex) and
+       `k8s/eval-job.yaml` / `k8s/eval-alone-job.yaml`.
+
+E10 numbers from the Spark: none exist (no E10 pass or training step
+completed there), so no result is compared across the two platforms.

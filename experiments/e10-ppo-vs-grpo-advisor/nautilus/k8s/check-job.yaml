@@ -1,0 +1,65 @@
+# G0b' and W' on Nautilus: the Spark's G0b and W checks, through pods.
+#   G0b'  g0b_check_k8s.py: 105 issues, bug/gold test runs in fresh pods,
+#         compared with spark/g0b_x86_64.jsonl (compare_checks.py g0b)
+#   W'    advisor-models scripts/e10_check_swesmith_arm.py with
+#         E10_CONTAINER_BACKEND=k8s: swesmith's grader in pods, gold and empty
+#         patch per issue, compared with spark/w_swesmith_arm_check.jsonl
+# CPU only (no GPU). Stops at the first failed comparison.
+# NOT authorized to apply until the user gives permission (gate N0 -> G0b'/W').
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: e10cx-checks
+  namespace: ${NS}
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: {app: e10cx, e10cx-role: checks}
+    spec:
+      serviceAccountName: e10cx-runner
+      restartPolicy: Never
+      imagePullSecrets: [{name: ${PULL_SECRET}}]
+      nodeSelector: {kubernetes.io/arch: amd64}
+      volumes:
+        - {name: work, persistentVolumeClaim: {claimName: ${WORK_PVC}}}
+        - {name: code, emptyDir: {}}
+        - {name: scripts, configMap: {name: e10cx-scripts, defaultMode: 0755}}
+      initContainers:
+        - name: code
+          image: ${SERVERS_IMAGE}
+          command: ["sh", "-c", "git clone -q ${AM_REPO} /w/advisor-models && git -C /w/advisor-models checkout -q ${AM_SHA}"]
+          resources: {requests: {cpu: "1", memory: 1Gi}, limits: {cpu: "1", memory: 1Gi}}
+          volumeMounts: [{name: code, mountPath: /w}]
+      containers:
+        - name: checks
+          image: ${SERVERS_IMAGE}
+          workingDir: /w/advisor-models
+          command: ["bash", "-c"]
+          args:
+            - |
+              set -euo pipefail
+              out=/w/work/checks/$(date +%Y%m%d-%H%M%S); mkdir -p "$out"
+              export PYTHONPATH=/w/advisor-models
+              python3 /scripts/make_instances.py /w/advisor-models "$out/tenacity_instances.jsonl"
+              /venvs/e10cx-eval/bin/python /scripts/g0b_check_k8s.py "$TENACITY" "$out/tenacity_instances.jsonl" "$out/g0b_k8s.jsonl" 8 | tee "$out/g0b.log"
+              python3 /scripts/compare_checks.py g0b /scripts/g0b_x86_64.jsonl "$out/g0b_k8s.jsonl" | tee "$out/g0b_compare.txt"
+              /venvs/e10cx-eval/bin/python scripts/e10_check_swesmith_arm.py --g0b /scripts/g0b_x86_64.jsonl \
+                --out "$out/w_k8s.jsonl" --workdir "$out/w-work" --workers 8 | tee "$out/w.log"
+              python3 /scripts/compare_checks.py w /scripts/w_swesmith_arm_check.jsonl "$out/w_k8s.jsonl" | tee "$out/w_compare.txt"
+              echo "checks passed: $out"
+          env:
+            - {name: TENACITY, value: "${TENACITY_IMAGE}"}
+            - {name: SWESMITH_IMAGE_OVERRIDE, value: "${TENACITY_IMAGE}"}
+            - {name: E10_CONTAINER_BACKEND, value: k8s}
+            - {name: E10_K8S_NAMESPACE, value: "${NS}"}
+            - {name: E10_K8S_PULL_SECRET, value: "${PULL_SECRET}"}
+            - {name: E10_RUN_LABEL, value: checks}
+            - {name: E10_OWNER_POD_NAME, valueFrom: {fieldRef: {fieldPath: metadata.name}}}
+            - {name: E10_OWNER_POD_UID, valueFrom: {fieldRef: {fieldPath: metadata.uid}}}
+          resources: {requests: {cpu: "4", memory: 8Gi}, limits: {cpu: "4", memory: 8Gi}}
+          volumeMounts:
+            - {name: code, mountPath: /w/advisor-models, subPath: advisor-models}
+            - {name: work, mountPath: /w/work}
+            - {name: scripts, mountPath: /scripts}

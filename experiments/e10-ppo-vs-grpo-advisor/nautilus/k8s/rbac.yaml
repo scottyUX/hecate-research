@@ -1,0 +1,39 @@
+# ServiceAccount the e10cx-main pod runs as. The agent and eval servers use it
+# (kubectl, in-cluster) to start session and grading pods (container_backend.py).
+# The Role and RoleBinding need a namespace admin: ucsc-nath-lab members cannot
+# create them (checked 2026-11-30: `kubectl auth can-i create roles` = no).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: e10cx-runner
+  namespace: ${NS}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: e10cx-sandboxes
+  namespace: ${NS}
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["create", "get", "list", "watch", "delete"]
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["create", "get"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: e10cx-sandboxes
+  namespace: ${NS}
+subjects:
+  - kind: ServiceAccount
+    name: e10cx-runner
+    namespace: ${NS}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: e10cx-sandboxes

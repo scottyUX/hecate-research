@@ -1,0 +1,29 @@
+# N0: the Spark's e10-hf volume, rebuilt: both models into $HF_PVC (HF cache layout,
+# mounted at /root/.cache/huggingface as on the Spark). CPU only. Public models, no token.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: e10cx-download-weights
+  namespace: ${NS}
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 86400
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: dl
+          image: python:3.11-slim
+          command: ["sh", "-c"]
+          args:
+            - >-
+              pip install -q "huggingface_hub[hf_transfer]==0.36.0" &&
+              HF_HUB_ENABLE_HF_TRANSFER=1 hf download Qwen/Qwen3-Coder-30B-A3B-Instruct-FP8 &&
+              HF_HUB_ENABLE_HF_TRANSFER=1 hf download Qwen/Qwen2.5-7B-Instruct &&
+              hf cache scan
+          env: [{name: HF_HOME, value: /root/.cache/huggingface}]
+          resources:
+            requests: {cpu: "4", memory: 8Gi}
+            limits: {cpu: "4", memory: 8Gi}
+          volumeMounts: [{name: hf, mountPath: /root/.cache/huggingface}]
+      volumes: [{name: hf, persistentVolumeClaim: {claimName: ${HF_PVC}}}]
