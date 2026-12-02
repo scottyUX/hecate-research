@@ -46,8 +46,12 @@ assert 0 <= min(todo) and max(todo) < len(ids), "--only is out of range"
 
 # ---- model
 t0 = time.time()
+# device_map loads the weights straight onto the device. Loading on CPU and then
+# calling .to(device) would briefly hold two copies (~33 GB), and on the Spark
+# CPU and GPU share the same memory.
 model = AutoModelForCausalLM.from_pretrained(
-    a.model, revision=a.revision or None, dtype=dtype, attn_implementation="sdpa").to(a.device).eval()
+    a.model, revision=a.revision or None, dtype=dtype, attn_implementation="sdpa",
+    device_map=a.device).eval()
 cfg = model.config
 L, H, D = cfg.num_hidden_layers, cfg.num_key_value_heads, cfg.head_dim
 pos = torch.arange(0, SEQ_LEN, a.stride, device=a.device)  # kept positions

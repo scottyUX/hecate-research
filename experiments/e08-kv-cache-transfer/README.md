@@ -62,6 +62,7 @@ Shortest original page: 1,052 Qwen3 tokens. All Table 4 checks pass, so the 520 
 Plan: `part2_capture_plan.md`. Runs on the Spark's GPU (Qwen3-8B, 16.4 GB of bf16 weights; ~20 GB of output).
 
 ```bash
+pip install "transformers==5.20.2" accelerate huggingface_hub   # inside the NGC PyTorch container; don't reinstall torch
 python capture.py --only 0-4                       # smoke test: 5 texts, all checks
 python check_cache.py --partial
 python capture.py                                  # all 520 texts, in tmux; resumes if interrupted
