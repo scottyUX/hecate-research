@@ -1,0 +1,6 @@
+# Part 2 cache files (~20 GB); index.csv, capture_stats.json and progress.jsonl stay in git
+cache/*.pt
+cache/*.tmp
+# Rerun dirs, deleted after the check
+cache_rerun/
+data_rerun/

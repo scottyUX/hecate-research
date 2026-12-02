@@ -1,0 +1,14 @@
+{
+  "dataset": "HuggingFaceFW/fineweb-edu",
+  "revision": "87f09149ef4734204d70ed1d046ddc9ca3f2b8f9",
+  "tokenizer": "Qwen/Qwen3-8B",
+  "seed": 0,
+  "files_listed": 14,
+  "chunks_read": 70,
+  "rows_read": 70000,
+  "rows_passing_prescreen": 17429,
+  "pages_tokenized": 521,
+  "pages_skipped_qwen3": 1,
+  "texts_kept": 520,
+  "wall_time_s": 102.7
+}
