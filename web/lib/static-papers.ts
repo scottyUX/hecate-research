@@ -13,8 +13,10 @@ import { RouterE02Paper } from "@/components/journal/router-e02-paper";
 import { RouterV1Paper } from "@/components/journal/router-v1-paper";
 import { RouterV2Paper } from "@/components/journal/router-v2-paper";
 import { RouterV3Paper } from "@/components/journal/router-v3-paper";
+import { Task015PublicDataRoutingPaper } from "@/components/journal/task-015-public-data-routing-paper";
 
 export const STATIC_PAPERS: Record<string, ComponentType> = {
+  "2026-12-02-task-015-public-data-routing": Task015PublicDataRoutingPaper,
   "2026-11-12-e11-ppo-vs-grpo-router-plan": E11PpoVsGrpoRouterPlanPaper,
   "2026-11-12-e10-ppo-vs-grpo-advisor-plan": E10PpoVsGrpoAdvisorPlanPaper,
   "2026-10-25-e09-route-or-advise-plan": E09RouteOrAdvisePlanPaper,
