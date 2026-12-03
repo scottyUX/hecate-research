@@ -253,6 +253,17 @@ against the paper's own setup in this document.
   sink, and its keys and values can be much larger than the rest. If it stays
   among the calibration rows, it could pull a least-squares fit. It's cheap to
   keep in the files; whether the mapper uses it is a stage 3 choice.
+
+  *First look (2 December 2026, one text, `seq_0203`):* position 0 is a sink,
+  and it shows in V, not K. Position 0's V size ÷ the other positions' is
+  0.53–1.15 in layers 0–6, then **0.05–0.26 in layers 7–35**. Averaged over all
+  layers it is 1.37 vs 12.6. K is mostly 0.8–1.3, with a few layers at
+  0.42–0.67 (4, 5, 8, 10, 11, 12, 35); `k_norm` keeps key sizes in a narrow
+  range. So position 0 will *not* pull a least-squares fit: its V is tiny and
+  carries little weight in the squared error. The risk is the reverse. The fit
+  can neglect position 0 while the model attends to it heavily. For 8b: report
+  reconstruction error at position 0 separately, and confirm the pattern over
+  more texts (for example `seq_0000`–`seq_0009`).
 - **Source and target are the same model (decided 2 December 2026).** Both
   sides of the mapper are Qwen3-8B at the pinned revision, so this one capture
   serves both. No second capture or second model download is needed.

@@ -2,6 +2,8 @@
 
 Hecate Lab · Experiment 8a, stage 3 (the gate before 8b) · lab DGX Spark · plan · 2 December 2026
 
+Status: run on 2 December 2026; all checks pass. Results in Table 4.
+
 ## 1. Context
 
 Part 1 fixed 520 texts; part 2 saved their keys (RoPE removed) and values. In
@@ -126,15 +128,24 @@ one place the diagonal is used.
 | Memory | ~40 GB (33 GB fp32 model, 5.4 GB identity). `device_map` loads the weights straight onto the GPU, so there is never a second copy |
 | Wall time | Roughly 20–30 min (estimate: generation is limited by reading 33 GB of weights per token) |
 
-**Table 4.** Results (to fill in).
+**Table 4.** Results (run 2 December 2026, lab DGX Spark, GB10, NGC PyTorch 26.04,
+transformers 5.20.2, fp32, `TORCH_ALLOW_TF32_CUBLAS_OVERRIDE=0`).
 
 | Measurement | Value |
 |---|---|
-| Largest change to the cache from the identity mapper | |
-| Greedy, own cache: prompts identical | |
-| Greedy, mapped cache: prompts identical | |
-| HellaSwag accuracy: normal / own / mapped | |
-| Wall time (from `time`) | |
+| Largest change to the cache from the identity mapper | 0 |
+| Greedy, own cache: prompts identical | 50/50 |
+| Greedy, mapped cache: prompts identical | 50/50 |
+| HellaSwag accuracy: normal / own / mapped | 57.0% / 57.0% / 57.0% (200 items) |
+| Wall time (from `time`) | 22 min 32 s |
+
+All checks pass, so the mapping and loading code is correct and 8b can start.
+From here on, any loss of quality in 8c belongs to the mapper. A smoke test (3
+prompts, 10 items) ran first and also passed. Its 20% HellaSwag accuracy on the
+first 10 items was checked and is not a scoring bug: the same scoring code gives
+Qwen3-0.6B-Base 2/10 on those items and 49/100 over the first 100. The absolute
+accuracy (57%) uses the simplified scoring in 6 (Notes) and is not comparable
+with published numbers.
 
 ## 4. Interpretation
 
