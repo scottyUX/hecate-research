@@ -20,7 +20,7 @@ Three questions:
 - Did the model see the right tokens? This is a check that part 1's
   `input_ids.pt` is being read correctly.
 
-Status: plan. Nothing has been run yet.
+Status: run on 2 December 2026; all checks pass. Results in Table 4.
 
 ## 2. Method
 
@@ -189,18 +189,22 @@ again.
 | Disk | ~19.6 GB in `cache/` | Much more (fp32) |
 | Memory | Peak GPU memory a little above the 16.4 GB of weights | Out of memory |
 
-**Table 4.** Results (to fill in).
+**Table 4.** Results (run 2 December 2026, lab DGX Spark, GB10, NGC PyTorch 26.04, transformers 5.20.2).
 
 | Measurement | Value |
 |---|---|
-| Files written | |
-| RoPE round trip exact (all 520 × 36 layers) | |
-| V exact | |
-| Mean loss per token (min / median / max) | |
-| Rerun on 5 texts: max abs difference | |
-| Total size of `cache/` | |
-| Peak GPU memory | |
-| Wall time | |
+| Files written | 520 of 520; sha256, shapes, dtype, positions and ids all match |
+| RoPE round trip exact (all 520 × 36 layers) | Yes, max difference 0.0 |
+| V exact | Yes, max difference 0.0 |
+| Mean loss per token (min / median / max) | 1.059 / 2.350 / 3.867 nats; no text more than 3 nats above the median |
+| Rerun on 5 texts: max abs difference | 0.0; 5 of 5 files byte-identical |
+| Total size of `cache/` | 19.63 GB |
+| Peak GPU memory | 18.67 GB |
+| Wall time | 279 s for texts 5–519, model load included (~0.5 s per text); texts 0–4 were the smoke test, 211 s including the 16.4 GB model download |
+
+All checks in Table 3 pass, so the 520 cache files are fixed and stage 3 can fit
+the mapper on files 0–499. No deviations from the plan: the RoPE check ran at
+`--tol 0`.
 
 ## 4. Interpretation
 
