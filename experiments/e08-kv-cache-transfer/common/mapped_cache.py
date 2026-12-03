@@ -1,4 +1,7 @@
-"""Part 3 (reused in 8b): the mapping path. See part3_identity_plan.md.
+"""Part 3 (reused in 8b and 8c): the mapping path. See 8a-data-prep/part3_identity_plan.md.
+
+Scripts in the stage folders import it with:
+    sys.path.insert(0, str(ROOT / "common")); from mapped_cache import ...
 
 Prefill a prompt, map every layer's K and V, and build a cache the model accepts.
 

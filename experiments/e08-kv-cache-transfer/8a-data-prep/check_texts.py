@@ -7,11 +7,13 @@ Exits non-zero if any hard check fails.
 """
 import argparse, csv, json, os, sys, torch
 from collections import Counter
+from pathlib import Path
 
 SEQ_LEN, N_TOTAL, N_CALIB, N_FILES = 1024, 520, 500, 14
+ROOT = Path(__file__).resolve().parents[1]  # experiments/e08-kv-cache-transfer
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--data", default="data")
+ap.add_argument("--data", default=str(ROOT / "data"))
 ap.add_argument("--rerun", help="dir written by a second run of select_texts.py --out DIR")
 a = ap.parse_args()
 

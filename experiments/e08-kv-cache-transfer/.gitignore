@@ -1,6 +1,8 @@
-# Part 2 cache files (~20 GB); index.csv, capture_stats.json and progress.jsonl stay in git
+# Large files stay on the Spark; they can be rebuilt (see README.md)
 cache/*.pt
 cache/*.tmp
-# Rerun dirs, deleted after the check
+mappers/*.pt
+# Rerun dirs, deleted after the check (any folder)
 cache_rerun/
 data_rerun/
+__pycache__/

@@ -4,6 +4,10 @@ Hecate Lab · Experiment 8a, stage 3 (the gate before 8b) · lab DGX Spark · pl
 
 Status: run on 2 December 2026; all checks pass. Results in Table 4.
 
+> Moved into `8a-data-prep/` on 2 December 2026, after the run (`mapped_cache.py`
+> is now in `../common/`). Commands below are as run, from the experiment
+> folder; current commands, including `identity_test.py --smoke`, are in `README.md`.
+
 ## 1. Context
 
 Part 1 fixed 520 texts; part 2 saved their keys (RoPE removed) and values. In

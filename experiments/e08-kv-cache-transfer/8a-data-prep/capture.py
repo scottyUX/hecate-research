@@ -9,16 +9,18 @@ Writes cache/seq_{i:04d}.pt, cache/progress.jsonl, cache/index.csv and
 cache/capture_stats.json.
 """
 import argparse, csv, hashlib, io, json, os, platform, statistics, time
+from pathlib import Path
 import torch, transformers
 from transformers import AutoModelForCausalLM
 from transformers.models.qwen3.modeling_qwen3 import apply_rotary_pos_emb
 
 MODEL, REVISION = "Qwen/Qwen3-8B", "b968826d9c46dd6066d109eabc6255188de91218"
 DTYPES = {"bf16": torch.bfloat16, "fp32": torch.float32}
+ROOT = Path(__file__).resolve().parents[1]  # experiments/e08-kv-cache-transfer
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--data", default="data", help="dir with input_ids.pt and manifest.csv from part 1")
-ap.add_argument("--out", default="cache")
+ap.add_argument("--data", default=str(ROOT / "data"), help="dir with input_ids.pt and manifest.csv from part 1")
+ap.add_argument("--out", default=str(ROOT / "cache"))
 ap.add_argument("--only", help="range of text indices, e.g. 0-4 (inclusive)")
 ap.add_argument("--stride", type=int, default=4, help="keep every Nth position")
 ap.add_argument("--model", default=MODEL)

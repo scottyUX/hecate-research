@@ -7,11 +7,14 @@
 Exits non-zero if any check fails.
 """
 import argparse, csv, glob, hashlib, io, json, os, statistics, sys
+from pathlib import Path
 import torch
 
+ROOT = Path(__file__).resolve().parents[1]  # experiments/e08-kv-cache-transfer
+
 ap = argparse.ArgumentParser()
-ap.add_argument("--data", default="data")
-ap.add_argument("--cache", default="cache")
+ap.add_argument("--data", default=str(ROOT / "data"))
+ap.add_argument("--cache", default=str(ROOT / "cache"))
 ap.add_argument("--rerun", help="dir written by capture.py --out DIR")
 ap.add_argument("--partial", action="store_true", help="only check the files that exist")
 a = ap.parse_args()

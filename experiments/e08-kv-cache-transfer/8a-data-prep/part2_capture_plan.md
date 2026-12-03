@@ -2,6 +2,9 @@
 
 Hecate Lab · Experiment 8a, stage 2 · 520 texts → 520 cache files · lab DGX Spark · plan · 2 December 2026
 
+> Moved into `8a-data-prep/` on 2 December 2026, after the run. Commands below
+> are as run, from the experiment folder; current commands are in `README.md`.
+
 ## 1. Context
 
 Part 1 fixed 520 texts of exactly 1,024 Qwen3 tokens in `data/input_ids.pt`:

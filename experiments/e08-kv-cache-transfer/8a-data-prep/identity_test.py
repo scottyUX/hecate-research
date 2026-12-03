@@ -1,11 +1,22 @@
-import copy, os, torch
+import argparse, copy, os, sys, torch
+from pathlib import Path
 import pyarrow.parquet as pq
 from huggingface_hub import HfFileSystem
 from transformers import AutoModelForCausalLM, AutoTokenizer
+
+ROOT = Path(__file__).resolve().parents[1]  # experiments/e08-kv-cache-transfer
+sys.path.insert(0, str(ROOT / "common"))
 from mapped_cache import add_k_hooks, prefill, apply_mapper, to_cache
 
-MODEL = "Qwen/Qwen3-8B"
-N_PROMPTS, PROMPT_LEN, NEW_TOKENS, N_HS = 50, 256, 32, 200     # smoke test: N_PROMPTS, N_HS = 3, 10
+ap = argparse.ArgumentParser()
+ap.add_argument("--smoke", action="store_true", help="smoke test: 3 prompts, 10 HellaSwag items")
+ap.add_argument("--model", default="Qwen/Qwen3-8B")
+a = ap.parse_args()
+
+MODEL = a.model
+N_PROMPTS, PROMPT_LEN, NEW_TOKENS, N_HS = 50, 256, 32, 200
+if a.smoke:
+    N_PROMPTS, N_HS = 3, 10
 HS_FILES = "datasets/Rowan/hellaswag/data/validation-*.parquet"   # HellaSwag validation set on Hugging Face
 dev = "cuda" if torch.cuda.is_available() else "cpu"
 
@@ -28,7 +39,7 @@ def caches(ids):
 
 with torch.no_grad():
     # 1. Greedy generation: normal vs own cache vs mapped cache
-    ids = torch.load("data/input_ids.pt")
+    ids = torch.load(ROOT / "data" / "input_ids.pt")
     change, same_own, same_mapped = 0.0, 0, 0
     for i in range(N_PROMPTS):
         p = ids[i : i + 1, :PROMPT_LEN].to(dev)

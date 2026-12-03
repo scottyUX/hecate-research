@@ -1,4 +1,5 @@
 import argparse, csv, json, random, os, time
+from pathlib import Path
 import torch, pyarrow.parquet as pq
 from huggingface_hub import HfFileSystem
 from transformers import AutoTokenizer
@@ -9,9 +10,10 @@ COLS = ["id", "url", "dump", "text", "token_count"]
 # a rerun reads exactly the same parquet files even if the dataset is updated.
 DATASET, REVISION = "HuggingFaceFW/fineweb-edu", "87f09149ef4734204d70ed1d046ddc9ca3f2b8f9"
 TOKENIZER = "Qwen/Qwen3-8B"
+ROOT = Path(__file__).resolve().parents[1]  # experiments/e08-kv-cache-transfer
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--out", default="data", help="output dir (use another dir for the rerun check)")
+ap.add_argument("--out", default=str(ROOT / "data"), help="output dir (use another dir for the rerun check)")
 out = ap.parse_args().out
 
 t0 = time.time()
