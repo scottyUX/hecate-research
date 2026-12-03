@@ -12,9 +12,9 @@ export const EXPERIMENT_REPORTS: ExperimentReport[] = [
     href: "/journal/2026-12-02-task-015-public-data-routing",
     title: "Routing GPT-5 Mini to Gemini 3 Flash on public data: what five offline experiments found",
     date: "2026-12-02",
-    status: "stages 0–4 complete · second stage 3 rater running · note pilot stopped early",
+    status: "stages 0–4 complete · note pilot stopped early",
     summary:
-      "Can a router be trained from public SWE-bench Verified runs alone? Twelve counts from Mini's episode rank its failures at about 0.70. PPO on the same inputs made the classifier's choices; four times the training episodes, the trajectory's words and a 120B model reading each episode (0.677) did not beat counting commands. Nothing predicts whether Flash solves a task Mini failed. All offline, no paid calls. Hecate still has no trained routing policy for its own harness.",
+      "Can a router be trained from public SWE-bench Verified runs alone? Twelve counts from Mini's episode rank its failures at about 0.70. PPO on the same inputs made the classifier's choices; four times the training episodes, the trajectory's words and two open-weight models reading each episode (0.677 and 0.650) did not beat counting commands. Nothing predicts whether Flash solves a task Mini failed. All offline, no paid calls. Hecate still has no trained routing policy for its own harness.",
     archiveEntryId: "2026-12-02-task-015-public-data-routing",
   },
   {

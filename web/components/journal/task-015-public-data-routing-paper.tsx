@@ -83,9 +83,10 @@ export async function Task015PublicDataRoutingPaper() {
           episode rank its failures at about 0.70 (0.5 is chance). A PPO
           policy on the same inputs made the same choices as the classifier.
           Four times as many training episodes did not move the score, and
-          neither did the words of the trajectory. A 120B open-weight model that
-          read each episode scored 0.677 and added nothing to the counts.
-          Nothing tested predicts the second half of the problem: whether Flash would
+          neither did the words of the trajectory. Two open-weight models that
+          read each episode scored 0.677 and 0.650; neither passed the rule
+          set in advance for adding to the counts.
+          Nothing tested reliably predicts the second half of the problem: whether Flash would
           solve a task that Mini failed.
         </p>
         <p>
@@ -256,18 +257,20 @@ export async function Task015PublicDataRoutingPaper() {
           the episode for meaning. For each of Mini’s 500 episodes a rater
           was shown the issue, every command with its output, and the final
           patch, and answered with a chance of failure from 0 to 100. It
-          never saw the grade. The rater was <code>gpt-oss-120b</code>,
-          served free by NRP.
+          never saw the grade. Two raters were run and scored
+          separately, both served free by NRP: <code>gpt-oss-120b</code> and
+          Gemma 4 31B.
         </p>
         <PaperTable
           id="table-stage3"
-          caption="Table 5. Stage 3, rater gpt-oss-120b, 455 tasks. All 500 episodes were rated; none is unknown."
-          headers={["Measure", "Rating", "Comparison"]}
+          caption="Table 5. Stage 3, two raters, 455 tasks. gpt-oss-120b rated all 500 episodes. Gemma 4 31B gave no usable number for 6, 5 of them among the 455; its rating-alone, routing-on-rating and rescue figures are on the 450 it rated."
+          headers={["Measure", "gpt-oss-120b", "Gemma 4 31B", "Comparison"]}
           rows={[
-            ["Rating alone, score", "0.677", "Commands run 0.700; twelve-count classifier 0.704"],
-            ["Twelve counts plus the rating", "0.695", "Twelve alone 0.704; above it in 0 of 10 repeats"],
-            ["Routing on the rating, 30% to Flash", "313 solved, 57.2% saving", "Random 310.8, 60.4%; commands 316, 54.7%"],
-            ["Rescue, on Mini’s 166 failures", "0.489", "Chance is 0.5"],
+            ["Rating alone, score", "0.677", "0.650", "Commands run 0.700; twelve-count classifier 0.704"],
+            ["Twelve counts plus the rating", "0.695; above the twelve in 0 of 10 repeats", "0.712; above in 8 of 10", "Twelve alone 0.704; the rule needs 9 of 10"],
+            ["Routing on the rating, 30% to Flash", "313 of 455 solved, 57.2% saving", "322 of 450 solved, 57.4% saving", "On 455: random 310.8, 60.4%; commands 316, 54.7%"],
+            ["Routing on twelve plus rating, 30%", "323.0 solved, 55.4% saving", "330.7 solved, 55.5% saving", "Twelve alone 326.3, 54.8%"],
+            ["Rescue, on Mini’s failures", "0.489", "0.566", "Chance is 0.5; exploratory, no shuffle test"],
           ]}
           highlight={(row) => row[0].startsWith("Rating alone")}
         />
@@ -275,13 +278,24 @@ export async function Task015PublicDataRoutingPaper() {
           <strong>A signal, but no better than counting commands.</strong>{" "}
           That is the band fixed in advance for a score between 0.60 and
           0.70. The rating is not chance: none of 2,000 label shuffles
-          reached it. It still sits under the command count, adds nothing to the
-          twelve counts, routes about as well as random picking, and says
-          nothing about rescue.
+          reached it. That holds for both raters. Each sits under the command count.
         </p>
         <p>
-          The rater used few values. 270 of its 500 ratings are 15, 20 or
-          30, and a rating with that many ties cannot rank finely.
+          <strong>Neither rater passed the rule for adding to the counts.</strong>{" "}
+          The rule needed the twelve counts plus the rating to beat the
+          twelve alone in 9 of 10 repeats. <code>gpt-oss-120b</code> got 0.
+          Gemma got 8, with a mean gain of 0.007 and better routing on both
+          solved tasks and saving. Gemma’s rescue score of 0.566 is the
+          first above 0.55 in this task. Both come from one run, the rescue
+          score has no shuffle test, and two raters with several measures
+          each give several chances for one to look good. They are a reason
+          to test again on fresh episodes, not a finding.
+        </p>
+        <p>
+          Both raters used few values. 270 of the 500{" "}
+          <code>gpt-oss-120b</code> ratings are 15, 20 or 30; Gemma gave 0
+          to 301 episodes and 100 to 58. A rating with that many ties cannot
+          rank finely.
         </p>
         <p>
           <strong>What did not go to plan.</strong> The rater changed twice.
@@ -289,10 +303,10 @@ export async function Task015PublicDataRoutingPaper() {
           was stopped at 5 episodes; the same model on the Nautilus cluster
           waited two hours for GPUs and never started. Of NRP’s hosted
           models, the planned second rater never answered a real episode and
-          was replaced by Gemma 4 31B before anything was scored; that run
-          is slow and still going, and its result will be added here. A
-          network outage failed 51 requests, which were re-sent under a rule
-          written beforehand. Two early looks at partial scores were taken
+          was replaced by Gemma 4 31B, a smaller model, before anything was
+          scored. A network outage failed 51 requests to the first rater
+          and 31 to the second, which were re-sent under a rule written
+          beforehand. Two early looks at partial scores were taken
           on request (0.628 on the first 306 tasks); no choice in the run
           depended on them.
         </p>
@@ -380,8 +394,9 @@ export async function Task015PublicDataRoutingPaper() {
           </li>
           <li>
             <strong>Reading the episode does not get past its length.</strong>{" "}
-            Words (stage 4) and a model’s judgement (stage 3) both score
-            under the command count. An earlier patch review by a stronger
+            Words (stage 4) and two models’ judgement (stage 3) all score
+            under the command count. One rater came one repeat short of
+            adding to the counts. An earlier patch review by a stronger
             model scored 0.56.
           </li>
         </ol>
