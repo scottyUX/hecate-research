@@ -78,3 +78,21 @@ The `.pt` files are git-ignored; the rest go in git.
 
 `capture.py` stops on any text where re-applying RoPE to K, or V, doesn't exactly
 match the model's own cache, and saves nothing for that text.
+
+# Part 3: Identity tests (the gate before 8b)
+ 
+Plan: `part3_identity_plan.md`. Runs on the Spark's GPU in **fp32** (~40 GB of memory; ~20–30 min).
+Checks that a cache can be loaded back into the model, and sent through the
+mapping path (`mapped_cache.py`) with an identity mapper, without changing what
+the model does.
+ 
+```bash
+free -h; echo "TF32 override: ${TORCH_ALLOW_TF32_CUBLAS_OVERRIDE:-unset}"   # want ~45 GB free; unset
+mkdir -p identity && time python identity_test.py 2>&1 | tee identity/identity_test.log   # in tmux
+```
+Smoke test first: set `N_PROMPTS, N_HS = 3, 10` at the top of `identity_test.py`.
+ 
+Passes if the identity mapper changes the cache by exactly 0, greedy output
+from the model's own cache and from the mapped cache matches a normal run on
+all 50 prompts, and HellaSwag (200 items) agrees within 0.1 pp.
+`mapped_cache.py` is reused in 8b.
