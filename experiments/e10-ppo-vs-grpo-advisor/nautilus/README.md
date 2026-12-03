@@ -34,7 +34,26 @@ removed with it.
 - `images/`: Dockerfiles and `.gitlab-ci.yml` for the five images.
 - `monitor.sh`: read-only status loop (open in cmux).
 
-## Blockers found 2026-11-30 (need a namespace admin or NRP support)
+## Status 2026-12-03
+
+Done on the cluster: ServiceAccount `e10cx-runner`; PVCs `e10-hf` and `e10cx-work` on
+`rook-cephfs`, ReadWriteMany (`ceph-rbd` never provisioned); weights Job; ConfigMap
+`e10cx-scripts`. L40/L40S nodes run driver 615 (>= 580). GPU type: L40/L40S only
+(Krishna, 3 Dec: no A100 quota request).
+
+Still open:
+1. **RBAC.** A namespace admin applies `k8s/e10cx-rbac.rendered.yaml`
+   (message in `admin-request.md`).
+2. **Registry.** The NRP GitLab project builds the images (`images/.gitlab-ci.yml`).
+   Then set `REGISTRY`, pin digests and create the pull Secret `e10cx-registry`.
+3. Gates, all through `run_arm.sh`: `checks`, `c` (C1 runs at the start of every eval job;
+   C2 = advisor-models arm `gusmokeuntrainedcodex`), `g1`, `g2`. Then write
+   `E10_ADVISOR_VLLM_MEM` and `E10_STEPS` in `env.sh`.
+
+Then: `./run_arm.sh a`, `./run_arm.sh u`, `./run_arm.sh g`, and `./run_arm.sh geval` once G ends.
+The G eval serves the base advisor as `advisor-base` and the LoRA export as `advisor`.
+
+## Blockers found 2026-11-30 (history) (need a namespace admin or NRP support)
 
 1. **GPU quota.** `ucsc-nath-lab` has ResourceQuotas of 0 for `nvidia.com/a100`,
    `h100`, `h200` and `gh200`. A100/H100/H200/GH200 nodes cannot be used until

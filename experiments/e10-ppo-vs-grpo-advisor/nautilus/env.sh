@@ -13,7 +13,7 @@ export CODEX_IMAGE=$REGISTRY/e10cx-codex:0.164.0               # images/codex.Do
 export TENACITY_IMAGE=$REGISTRY/swesmith.x86_64.jd_1776_tenacity.0d40e76f:e10  # mirror of E7's image
 # Code: advisor-models commit the run uses (clean checkout, as AM_SHA_EXPECTED on the Spark).
 export AM_REPO=https://github.com/KKasturi-Coder/advisor-models.git
-export AM_SHA=TODO-commit-on-krishna/e10-nautilus
+export AM_SHA=2b1a1915db3aad8604b1442293b237e324a920b2
 # GPUs. Default: generic nvidia.com/gpu on 48 GB L40/L40S nodes (what the
 # namespace can schedule today). With A100 quota: GPU_RESOURCE=nvidia.com/a100,
 # GPU_PRODUCTS=NVIDIA-A100-SXM4-80GB,NVIDIA-A100-80GB-PCIe.
@@ -21,6 +21,9 @@ export GPU_RESOURCE=nvidia.com/gpu
 export GPU_PRODUCTS=NVIDIA-L40,NVIDIA-L40S
 export STUDENT_GPU_MEM=0.90        # student has its own GPU (Spark: 0.40 of the shared GB10)
 # Storage
-export STORAGE_CLASS=ceph-rbd
+export STORAGE_CLASS=rook-cephfs     # ReadWriteMany: A, U and G can run at once (ceph-rbd did not provision, 3 Dec)
 export HF_PVC=e10-hf               # 100Gi, both models
 export WORK_PVC=e10cx-work         # 500Gi, runs/ckpts/exports/logs
+# Fixed by the gates (run_arm.sh reads them): G1 -> advisor vLLM memory share, G2 -> step count (295 or 150).
+export E10_ADVISOR_VLLM_MEM=TODO-set-by-G1
+export E10_STEPS=TODO-set-by-G2
