@@ -175,7 +175,6 @@ with published numbers.
 | 2 | Smoke test | Set `N_PROMPTS, N_HS = 3, 10` at the top of `identity_test.py`, run it, set them back | Runs to the end; all four results as expected |
 | 3 | Full gate | `mkdir -p identity && time python identity_test.py 2>&1 \| tee identity/identity_test.log`, in tmux | All four results as expected |
 | 4 | Record | Fill Table 4 from the printed results | Filled in |
-| 5 | Sign-off | Results to Scott | 8b approved to start |
 
 ## 6. Notes
 
