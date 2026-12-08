@@ -12,6 +12,7 @@ import {
   Scatter,
   ScatterChart,
   Tooltip,
+  useXAxisScale,
   XAxis,
   YAxis,
 } from "recharts"
@@ -132,7 +133,7 @@ function ColourKey({ colour, label, dashed }: { colour: string; label: string; d
   return (
     <span className="inline-flex items-center gap-1.5">
       <svg width={18} height={10} aria-hidden>
-        <line x1={0} y1={5} x2={18} y2={5} stroke={colour} strokeWidth={dashed ? 1.5 : 3} strokeDasharray={dashed ? "4 3" : undefined} />
+        <line x1={0} y1={5} x2={18} y2={5} stroke={colour} strokeWidth={dashed ? 2 : 3} strokeDasharray={dashed ? "4 3" : undefined} />
       </svg>
       {label}
     </span>
@@ -263,7 +264,7 @@ export function CostResolvedChart({
   )
 }
 
-export type LineSeries = { key: string; label: string; colour: string; labelDy?: number }
+export type LineSeries = { key: string; label: string; colour: string; labelDy?: number; dashed?: boolean }
 
 function endLabel(series: LineSeries, last: number) {
   function EndLabel(props: unknown) {
@@ -309,7 +310,7 @@ export function LinesChart({
     <div>
       <LegendRow>
         {series.map((item) => (
-          <ColourKey key={item.key} colour={item.colour} label={item.label} />
+          <ColourKey key={item.key} colour={item.colour} label={item.label} dashed={item.dashed} />
         ))}
       </LegendRow>
       <ChartContainer config={config} className="aspect-auto w-full" style={{ height }}>
@@ -346,6 +347,7 @@ export function LinesChart({
               dataKey={item.key}
               stroke={item.colour}
               strokeWidth={2}
+              strokeDasharray={item.dashed ? "5 4" : undefined}
               dot={{ r: 3.5, fill: item.colour, stroke: TONE.surface, strokeWidth: 1.5 }}
               activeDot={{ r: 5 }}
               label={endLabel(item, data.length - 1)}
@@ -468,6 +470,138 @@ export function StackedBars({
             </Bar>
           ))}
         </BarChart>
+      </ChartContainer>
+    </div>
+  )
+}
+
+export type IntervalRow = {
+  name: string
+  value: number
+  low: number
+  high: number
+  /** The 95% range of the same quantity when the arms have no effect. */
+  noise?: [number, number]
+}
+
+function IntervalTip({
+  active,
+  payload,
+  format,
+}: {
+  active?: boolean
+  payload?: readonly { payload?: IntervalRow }[]
+  format: (value: number) => string
+}) {
+  const row = payload?.[0]?.payload
+  if (!active || !row) return null
+  return (
+    <div className="rounded border border-[var(--paper-line)] bg-white px-2.5 py-1.5 font-sans text-[11px] shadow-sm">
+      <p className="font-medium text-[var(--paper-ink)]">{row.name}</p>
+      <p className="text-[var(--paper-muted)]">
+        {format(row.value)}, 95% interval {format(row.low)} to {format(row.high)}
+      </p>
+      {row.noise ? (
+        <p className="text-[var(--paper-muted)]">
+          Noise alone: {format(row.noise[0])} to {format(row.noise[1])}
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+function IntervalMark(props: unknown) {
+  const { cy, payload } = props as { cy?: number; payload?: IntervalRow }
+  const scale = useXAxisScale()
+  if (cy == null || !payload || !scale) return null
+  const at = (value: number) => scale(value) as number
+  const [low, high, middle] = [at(payload.low), at(payload.high), at(payload.value)]
+  if (![low, high, middle].every(Number.isFinite)) return null
+  return (
+    <g>
+      {payload.noise ? (
+        <rect
+          x={at(payload.noise[0])}
+          y={cy - 7}
+          width={at(payload.noise[1]) - at(payload.noise[0])}
+          height={14}
+          rx={2}
+          fill={TONE.faint}
+        />
+      ) : null}
+      <path
+        d={`M${low},${cy} L${high},${cy} M${low},${cy - 4} L${low},${cy + 4} M${high},${cy - 4} L${high},${cy + 4}`}
+        stroke="#1a2433"
+        strokeWidth={1.5}
+        fill="none"
+      />
+      <circle cx={middle} cy={cy} r={5.5} fill={TONE.rule} stroke={TONE.surface} strokeWidth={2} />
+    </g>
+  )
+}
+
+/** An estimate with its 95% interval per row, over the range noise alone gives. */
+export function IntervalChart({
+  rows,
+  domain,
+  ticks,
+  format,
+  xLabel,
+  nameWidth = 170,
+}: {
+  rows: IntervalRow[]
+  domain: [number, number]
+  ticks: number[]
+  format: (value: number) => string
+  xLabel: string
+  nameWidth?: number
+}) {
+  const hasNoise = rows.some((row) => row.noise)
+  return (
+    <div>
+      <LegendRow>
+        <span className="inline-flex items-center gap-1.5">
+          <svg width={26} height={12} aria-hidden>
+            <line x1={1} y1={6} x2={25} y2={6} stroke="#1a2433" strokeWidth={1.5} />
+            <circle cx={13} cy={6} r={4.5} fill={TONE.rule} stroke={TONE.surface} strokeWidth={1.5} />
+          </svg>
+          Estimate and 95% interval
+        </span>
+        {hasNoise ? (
+          <span className="inline-flex items-center gap-1.5">
+            <svg width={22} height={12} aria-hidden>
+              <line x1={0} y1={6} x2={22} y2={6} stroke={TONE.faint} strokeWidth={10} />
+            </svg>
+            Range under noise alone
+          </span>
+        ) : null}
+      </LegendRow>
+      <ChartContainer config={{}} className="aspect-auto w-full" style={{ height: rows.length * 46 + 58 }}>
+        <ScatterChart accessibilityLayer margin={{ top: 6, right: 24, left: 0, bottom: 22 }}>
+          <CartesianGrid horizontal={false} stroke={GRID} />
+          <XAxis
+            type="number"
+            dataKey="value"
+            domain={domain}
+            ticks={ticks}
+            tickLine={false}
+            axisLine={false}
+            tickFormatter={format}
+            label={{ value: xLabel, position: "insideBottom", offset: -12, ...AXIS_LABEL }}
+          />
+          <YAxis
+            type="category"
+            dataKey="name"
+            width={nameWidth}
+            tickLine={false}
+            axisLine={false}
+            reversed
+            padding={{ top: 16, bottom: 16 }}
+          />
+          <ReferenceLine x={0} stroke="rgba(26,36,51,0.55)" />
+          <Tooltip cursor={false} content={<IntervalTip format={format} />} />
+          <Scatter data={rows} shape={IntervalMark} isAnimationActive={false} />
+        </ScatterChart>
       </ChartContainer>
     </div>
   )

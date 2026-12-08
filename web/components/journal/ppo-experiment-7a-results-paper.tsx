@@ -1,6 +1,12 @@
 import Link from "next/link";
 
 import {
+  BehaviourFigure,
+  PowerFigure,
+  ResolutionEffectFigure,
+  ResolveByGroupFigure,
+} from "@/components/journal/ppo-experiment-7a-figures";
+import {
   PaperAbstract,
   PaperCallout,
   PaperSection,
@@ -138,6 +144,7 @@ export async function PpoExperiment7aResultsPaper() {
             ["M1 solved", "10", "−5.0 points", "−35 to +20"],
           ]}
         />
+        <ResolutionEffectFigure />
         <PaperTable
           id="tab-groups"
           caption="Table 5. Resolve rate by group (mean over tasks). Groups are defined by the two models' public runs, which a controller cannot see."
@@ -148,6 +155,7 @@ export async function PpoExperiment7aResultsPaper() {
             ["M1 solved", "85%", "80%"],
           ]}
         />
+        <ResolveByGroupFigure />
       </PaperSection>
 
       <PaperSection id="behaviour" number="4" title="Behaviour">
@@ -179,6 +187,7 @@ export async function PpoExperiment7aResultsPaper() {
             ["Commands run, excess", "−1.23 to +1.42"],
           ]}
         />
+        <BehaviourFigure />
       </PaperSection>
 
       <PaperSection id="reading" number="6" title="Reading by the Fixed Rules">
@@ -251,6 +260,7 @@ export async function PpoExperiment7aResultsPaper() {
             ["400", "98%", "99%", "54%", "62%"],
           ]}
         />
+        <PowerFigure />
         <p>
           54 usable tasks are left with a replayed checkpoint: 13 where M1 failed and M2 solved, 13
           where both failed, 28 where M1 solved.
