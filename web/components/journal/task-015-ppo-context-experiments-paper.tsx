@@ -660,9 +660,8 @@ export async function Task015PpoContextExperimentsPaper() {
           <p>
             <strong>Motivation.</strong> If a summary can lead M2 back to
             M1’s mistake, a summary that says what looks wrong might avoid
-            it; and M2 might do better starting from M1’s files. This run is
-            still going: the figures are a snapshot with 47 of 97 tasks
-            graded.
+            it; and M2 might do better starting from M1’s files. The run
+            finished on 8 December: 97 runs, 90 graded.
           </p>
           <PaperTable
             id="t-ctx3-setup"
@@ -677,22 +676,27 @@ export async function Task015PpoContextExperimentsPaper() {
           />
           <PaperTable
             id="t-ctx3-results"
-            caption="Table 22. Context Experiment 3, snapshot at 47 of 97 graded. Each row compares two arms on the pairs both have graded."
+            caption="Table 22. Context Experiment 3, final. Each row compares two arms on the pairs both have graded."
             headers={["From → to", "Pairs", "Resolved", "Requests"]}
             rows={[
               ["M2 alone → standard summary", "46", "19 → 19", "4,286 → 3,493"],
-              ["M2 alone → suspect summary", "23", "8 → 7", "2,195 → 1,798"],
-              ["M2 alone → working tree + summary", "22", "8 → 9", "2,165 → 2,310"],
-              ["Standard summary → suspect summary", "24", "7 → 8", "1,832 → 1,844"],
-              ["Standard summary → working tree + summary", "23", "6 → 10", "1,801 → 2,375"],
-              ["Suspect summary → working tree + summary", "23", "7 → 10", "1,818 → 2,375"],
+              ["M2 alone → suspect summary", "46", "19 → 20", "4,286 → 3,815"],
+              ["M2 alone → working tree + summary", "40", "14 → 19", "3,801 → 4,244"],
+              ["Standard summary → suspect summary", "48", "20 → 22", "3,786 → 4,012"],
+              ["Suspect summary → working tree + summary", "42", "17 → 21", "3,636 → 4,486"],
             ]}
           />
           <p>
-            So far the suspect summary is level with the standard one.
-            Starting from M1’s files resolved a few more tasks than either
-            summary alone and used more requests. With 22 to 24 pairs per
-            row these are counts to watch, not results.
+            By the readings fixed in advance, no difference is shown for
+            either new arm against M2 alone. The suspect summary resolved 20
+            against 19 with 11% fewer requests (sign test p = 0.18). The
+            working tree resolved 5 more tasks net (8 gained, 3 lost), one
+            short of the line of 6, and used 12% more requests (p = 0.053).
+            Against the suspect summary the working tree is dearer: more
+            requests on 29 of 40 tasks (p = 0.006). The two differ only in
+            whether M1’s patch is in the checkout, so the patch alone makes
+            M2 work longer. The working tree arm has fewer pairs because
+            M1’s patch was empty on 6 tasks and did not apply on 1.
           </p>
         </PaperSubsection>
 
@@ -853,8 +857,8 @@ export async function Task015PpoContextExperimentsPaper() {
             planned.
           </li>
           <li>
-            The context experiments are small: 46 pairs with a local M2, a
-            snapshot at 47 of 97 graded, and 83 live tasks on a pair in
+            The context experiments are small: 46 pairs with a local M2, 40
+            to 48 pairs for the two newer arms, and 83 live tasks on a pair in
             which M1 costs more than M2.
           </li>
           <li>
