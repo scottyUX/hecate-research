@@ -9,6 +9,24 @@ export type ExperimentReport = {
 
 export const EXPERIMENT_REPORTS: ExperimentReport[] = [
   {
+    href: "/journal/2026-12-07-ppo-experiment-7-intervention-dependent-rl",
+    title: "PPO Experiment 7: Intervention-dependent reinforcement learning for coding-agent control",
+    date: "2026-12-07",
+    status: "proposed design · nothing run",
+    summary:
+      "Research design and roadmap. The six PPO experiments chose among recorded outcomes, so an action never changed what happened next. Experiment 7 is staged: 7A, a 30-task pilot of CONTINUE, ADVISE and ESCALATE with two repeats per arm (180 rollouts, proposed cap $50); 7B, a two-checkpoint branching environment; 7C, PPO against planning, a one-decision policy and the best fixed rule; then a live test on reserved tasks. PPO being better is a hypothesis, not a promised outcome.",
+    archiveEntryId: "2026-12-07-ppo-experiment-7-intervention-dependent-rl",
+  },
+  {
+    href: "/journal/2026-12-07-task-015-ppo-and-context-experiments",
+    title: "Six PPO experiments and four context experiments on routing GPT-5 Mini to Gemini 3 Flash",
+    date: "2026-12-07",
+    status: "six PPO and four context experiments done · no trained policy for our harness",
+    summary:
+      "Six PPO experiments on public SWE-bench Verified runs (GPT-5 Mini → Gemini 3 Flash) tested a terminal decision, a model ladder, a budgeted task stream, checkpoints, handover against cold restart, and a hard session cap; in none was PPO clearly better than a fixed rule, pacing or a planning policy. Four context experiments found that a summary of M1's attempt left M2's resolved count unchanged while cutting its requests by 18.5%, and that a live handover was not distinguishable from a cold restart. The report closes with a labelled best-case estimate and the reason replay limits what PPO can learn.",
+    archiveEntryId: "2026-12-07-task-015-ppo-and-context-experiments",
+  },
+  {
     href: "/journal/2026-12-02-task-015-public-data-routing",
     title: "Routing GPT-5 Mini to Gemini 3 Flash on public data: what five offline experiments found",
     date: "2026-12-02",

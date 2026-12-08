@@ -9,13 +9,17 @@ import { E08HandoffModesPlanPaper } from "@/components/journal/e08-handoff-modes
 import { E09RouteOrAdvisePlanPaper } from "@/components/journal/e09-route-or-advise-plan-paper";
 import { E10PpoVsGrpoAdvisorPlanPaper } from "@/components/journal/e10-ppo-vs-grpo-advisor-plan-paper";
 import { E11PpoVsGrpoRouterPlanPaper } from "@/components/journal/e11-ppo-vs-grpo-router-plan-paper";
+import { PpoExperiment7DesignPaper } from "@/components/journal/ppo-experiment-7-design-paper";
 import { RouterE02Paper } from "@/components/journal/router-e02-paper";
 import { RouterV1Paper } from "@/components/journal/router-v1-paper";
 import { RouterV2Paper } from "@/components/journal/router-v2-paper";
 import { RouterV3Paper } from "@/components/journal/router-v3-paper";
+import { Task015PpoContextExperimentsPaper } from "@/components/journal/task-015-ppo-context-experiments-paper";
 import { Task015PublicDataRoutingPaper } from "@/components/journal/task-015-public-data-routing-paper";
 
 export const STATIC_PAPERS: Record<string, ComponentType> = {
+  "2026-12-07-ppo-experiment-7-intervention-dependent-rl": PpoExperiment7DesignPaper,
+  "2026-12-07-task-015-ppo-and-context-experiments": Task015PpoContextExperimentsPaper,
   "2026-12-02-task-015-public-data-routing": Task015PublicDataRoutingPaper,
   "2026-11-12-e11-ppo-vs-grpo-router-plan": E11PpoVsGrpoRouterPlanPaper,
   "2026-11-12-e10-ppo-vs-grpo-advisor-plan": E10PpoVsGrpoAdvisorPlanPaper,
