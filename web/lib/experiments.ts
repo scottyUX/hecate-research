@@ -9,6 +9,15 @@ export type ExperimentReport = {
 
 export const EXPERIMENT_REPORTS: ExperimentReport[] = [
   {
+    href: "/journal/2026-12-08-ppo-experiment-7a-intervention-pilot-results",
+    title: "PPO Experiment 7A: Results of the intervention-effect pilot",
+    date: "2026-12-08",
+    status: "pilot done · neither predefined effect shown · no trained policy",
+    summary:
+      "GPT-5 Mini's public attempt at 30 SWE-bench Verified tasks was restarted after 5 commands and either went on alone (CONTINUE) or got one advice message from Gemini 3 Flash (ADVISE), twice each. ADVISE resolved 27 of 56 graded runs, CONTINUE 22 of 60; paired by task +8.6 points (95% −5.2 to +22.4). The behavioural and the resolution effect fixed in the protocol were both not shown. ESCALATE was paused after 5 runs because of a set-up fault. Spent $5.86 of a $50 cap.",
+    archiveEntryId: "2026-12-08-ppo-experiment-7a-intervention-pilot-results",
+  },
+  {
     href: "/journal/2026-12-07-ppo-experiment-7-intervention-dependent-rl",
     title: "PPO Experiment 7: Intervention-dependent reinforcement learning for coding-agent control",
     date: "2026-12-07",
