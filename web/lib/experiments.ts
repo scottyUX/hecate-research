@@ -18,12 +18,21 @@ export const EXPERIMENT_REPORTS: ExperimentReport[] = [
     archiveEntryId: "2026-12-07-ppo-experiment-7-intervention-dependent-rl",
   },
   {
-    href: "/journal/2026-12-07-task-015-ppo-and-context-experiments",
-    title: "Six PPO experiments and four context experiments on routing GPT-5 Mini to Gemini 3 Flash",
-    date: "2026-12-07",
-    status: "six PPO and four context experiments done · no trained policy for our harness",
+    href: "/journal/2026-12-08-task-015-context-transfer-experiments",
+    title: "Four context transfer experiments: what to give M2 when it takes over from M1",
+    date: "2026-12-08",
+    status: "four experiments done · no effect of handover shown",
     summary:
-      "Six PPO experiments on public SWE-bench Verified runs (GPT-5 Mini → Gemini 3 Flash) tested a terminal decision, a model ladder, a budgeted task stream, checkpoints, handover against cold restart, and a hard session cap; in none was PPO clearly better than a fixed rule, pacing or a planning policy. Four context experiments found that a summary of M1's attempt left M2's resolved count unchanged while cutting its requests by 18.5%, and that a live handover was not distinguishable from a cold restart. The report closes with a labelled best-case estimate and the reason replay limits what PPO can learn.",
+      "What should M2 be given when it takes over a task M1 failed? A summary of M1’s attempt left M2’s resolved count unchanged (19 of 46) and cut its requests by 18.5%, mostly on tasks neither arm resolved. A summary of what looks wrong, and starting from M1’s files, showed no difference from M2 alone by the readings fixed in advance. A live handover (GPT-5 Nano → GPT-5 Mini, 83 tasks, $10.99) was not distinguishable from a cold restart. With figures.",
+    archiveEntryId: "2026-12-08-task-015-context-transfer-experiments",
+  },
+  {
+    href: "/journal/2026-12-07-task-015-ppo-and-context-experiments",
+    title: "Six PPO experiments on routing GPT-5 Mini to Gemini 3 Flash",
+    date: "2026-12-07",
+    status: "six PPO experiments done · no trained policy for our harness",
+    summary:
+      "Six PPO experiments on public SWE-bench Verified runs (GPT-5 Mini → Gemini 3 Flash) tested a terminal decision, a model ladder, a budgeted task stream, checkpoints, handover against cold restart, and a hard session cap; in none was PPO clearly better than a fixed rule, pacing or a planning policy. With a figure for each experiment, a labelled best-case estimate and the reason replay limits what PPO can learn. The context transfer experiments are in the companion report.",
     archiveEntryId: "2026-12-07-task-015-ppo-and-context-experiments",
   },
   {
