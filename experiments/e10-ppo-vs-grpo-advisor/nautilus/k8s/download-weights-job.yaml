@@ -5,10 +5,14 @@ kind: Job
 metadata:
   name: e10cx-download-weights
   namespace: ${NS}
+  labels: {purpose: e10, delete-after: "${DELETE_AFTER}", app: e10cx}
 spec:
-  backoffLimit: 2
+  backoffLimit: 0
+  activeDeadlineSeconds: 21600   # 6 h
   ttlSecondsAfterFinished: 86400
   template:
+    metadata:
+      labels: {purpose: e10, delete-after: "${DELETE_AFTER}", app: e10cx}
     spec:
       restartPolicy: Never
       containers:

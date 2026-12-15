@@ -11,12 +11,14 @@ kind: Job
 metadata:
   name: e10cx-checks
   namespace: ${NS}
+  labels: {purpose: e10, delete-after: "${DELETE_AFTER}", app: e10cx}
 spec:
   backoffLimit: 0
+  activeDeadlineSeconds: 21600   # 6 h
   ttlSecondsAfterFinished: 86400
   template:
     metadata:
-      labels: {app: e10cx, e10cx-role: checks}
+      labels: {purpose: e10, delete-after: "${DELETE_AFTER}", app: e10cx, e10cx-role: checks}
     spec:
       serviceAccountName: e10cx-runner
       restartPolicy: Never

@@ -24,6 +24,8 @@ export STUDENT_GPU_MEM=0.90        # student has its own GPU (Spark: 0.40 of the
 export STORAGE_CLASS=rook-cephfs     # ReadWriteMany: A, U and G can run at once (ceph-rbd did not provision, 3 Dec)
 export HF_PVC=e10-hf               # 100Gi, both models
 export WORK_PVC=e10cx-work         # 500Gi, runs/ckpts/exports/logs
+# Labels on every object (lab rule). Proposed date; move it if E10 runs longer.
+export DELETE_AFTER=2027-01-31
 # Fixed by the gates (run_arm.sh reads them): G1 -> advisor vLLM memory share, G2 -> step count (295 or 150).
 export E10_ADVISOR_VLLM_MEM=TODO-set-by-G1
 export E10_STEPS=TODO-set-by-G2

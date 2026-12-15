@@ -77,13 +77,13 @@ The G eval serves the base advisor as `advisor-base` and the LoRA export as `adv
    plus a one-minute `nvidia-smi` pod on the target GPU type (driver >= 580).
 2. G0b' + W': `k8s/check-job.yaml`. Both comparisons must report 0 differences.
 3. C1, C2.
-4. G1, G2: `k8s/gate-job.yaml`, with `JOB_RETRIES=0`. Write ADVISOR_VLLM_MEM and the step count into A6.
-5. G (`GATE=fullcodex`, `JOB_RETRIES=3`, resumes from the last checkpoint), A, U, G eval.
+4. G1, G2: `k8s/gate-job.yaml`, one attempt each. Write ADVISOR_VLLM_MEM and the step count into A6.
+5. G (`GATE=fullcodex`, one attempt; rerun by hand after a failure and it resumes from the last checkpoint), A, U, G eval.
 
 Example render and apply (only once authorized):
 
 ```bash
 source env.sh
-GATE=g1codex ADVISOR_VLLM_MEM=0.30 E10_TOTAL_STEPS=- JOB_RETRIES=0 ./render.sh k8s/gate-job.yaml | kubectl apply -f -
+GATE=g1codex ADVISOR_VLLM_MEM=0.30 E10_TOTAL_STEPS=- JOB_DEADLINE=21600 ./render.sh k8s/gate-job.yaml | kubectl apply -f -
 kubectl -n $NS logs -f job/e10cx-g1codex -c trainer
 ```

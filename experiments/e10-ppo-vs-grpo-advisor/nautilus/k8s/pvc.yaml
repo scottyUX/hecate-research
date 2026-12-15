@@ -3,6 +3,7 @@ kind: PersistentVolumeClaim
 metadata:
   name: ${HF_PVC}
   namespace: ${NS}
+  labels: {purpose: e10, delete-after: "${DELETE_AFTER}", app: e10cx}
 spec:
   accessModes: ["ReadWriteMany"]
   storageClassName: ${STORAGE_CLASS}
@@ -13,6 +14,7 @@ kind: PersistentVolumeClaim
 metadata:
   name: ${WORK_PVC}
   namespace: ${NS}
+  labels: {purpose: e10, delete-after: "${DELETE_AFTER}", app: e10cx}
 spec:
   accessModes: ["ReadWriteMany"]
   storageClassName: ${STORAGE_CLASS}

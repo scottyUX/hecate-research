@@ -8,13 +8,14 @@ kind: Job
 metadata:
   name: e10cx-${RUN_TAG}
   namespace: ${NS}
-  labels: {app: e10cx, e10cx-eval: "${ARM}"}
+  labels: {purpose: e10, delete-after: "${DELETE_AFTER}", app: e10cx, e10cx-eval: "${ARM}"}
 spec:
   backoffLimit: 0
+  activeDeadlineSeconds: ${JOB_DEADLINE}   # set per step in run_arm.sh
   ttlSecondsAfterFinished: 3600
   template:
     metadata:
-      labels: {app: e10cx, e10cx-role: main, e10cx-eval: "${ARM}"}
+      labels: {purpose: e10, delete-after: "${DELETE_AFTER}", app: e10cx, e10cx-role: main, e10cx-eval: "${ARM}"}
     spec:
       serviceAccountName: e10cx-runner
       restartPolicy: Never
@@ -87,7 +88,11 @@ spec:
               set -euo pipefail
               test "$(git rev-parse HEAD)" = "$(git rev-parse ${AM_SHA})" && test -z "$(git status --porcelain)"
               for u in 8110/v1/models 8092/health 8091/health ${ADVISOR_HEALTH}; do
-                until curl -sf -m 5 "http://127.0.0.1:$u" >/dev/null; do sleep 10; done; echo "up: $u"
+                t0=$SECONDS
+                until curl -sf -m 5 "http://127.0.0.1:$u" >/dev/null; do
+                  [ $((SECONDS - t0)) -lt 1800 ] || { echo "$u did not come up in 30 min; stopping so the GPUs are released" >&2; exit 1; }
+                  sleep 10
+                done; echo "up: $u"
               done
               python3 /scripts/c1_vllm_check.py http://127.0.0.1:8110/v1   # C1, seconds
               for p in ${PASSES}; do
