@@ -699,6 +699,38 @@ What changes (hardware and plumbing only):
   - Student FP8. On Ampere (A100) vLLM runs the FP8 checkpoint with Marlin
     weight-only kernels (Spark: Cutlass FP8); on Ada (L40/L40S) natively.
   - Grading containers have the cluster network (Spark G0b: `--network none`).
+  - Harness made like mini-swe-agent (advisor-models `2d3dae1`). A5 recorded
+    three differences from mini-swe-agent as not fixed: Codex's own system
+    prompt, a 10 s command yield, and Codex's history compaction. All three
+    are now fixed, and the rest of the student's view follows mini-swe-agent
+    too (`codex_mini.py`):
+      * system prompt and task message: mini-swe-agent's `default.yaml`
+        templates, with only the lines about the ```bash block reworded for
+        the exec_command tool call. Codex's prompt, its skills/permissions
+        blocks and its `<environment_context>` message are not sent. E7's
+        Codex instruction ("Edit non-test source files only; do not modify
+        the tests") is dropped, as mini-swe-agent has none.
+      * commands: 60 s timeout, then killed (`unified_exec` off through
+        `/etc/codex/requirements.toml`, so `exec_command` runs one-shot; the
+        proxy sets `timeout_ms`). Results shown as mini-swe-agent's
+        `<returncode>`/`<output>` observation, with its 10,000-character
+        head/tail rule and its timeout message, word for word.
+      * format errors: a reply with no exec_command call, or several, gets
+        mini-swe-agent's format error, costs a step, and the student is
+        asked again; Codex does not see it (A5: a reply with no call ended
+        the session; extra calls were dropped and the first one run).
+      * finishing: `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT`, as in
+        mini-swe-agent; the proxy then ends Codex's turn.
+      * no compaction (Codex is told a 100M-token context); replies capped
+        at 8,192 tokens, mini-swe-agent's.
+      * the advisor's observation and the session log are in
+        mini-swe-agent's message format.
+    What still differs and cannot be changed: the student acts through an
+    `exec_command` tool call, not a ```bash block in its text (Codex runs only
+    tool calls), and results come back as tool responses, not user messages.
+    Sampling: neither harness sends temperature or top_p (vLLM defaults).
+    These settings come from reading the Codex 0.164 source, not from a run;
+    C2 checks them (below).
 
 What does not change: arms (G, A, U), models, the 56/49 issues, every §2–§3
 setting (LoRA, GRPO, lengths, sampling, seeds, batch sizes, 9 advisor turns,
@@ -713,7 +745,11 @@ Gates, in order; each stops on any failure and needs its own go-ahead:
        `spark/g0b_x86_64.jsonl` issue by issue (`compare_checks.py g0b`).
   W'   E7's grader through `swesmith_k8s`, gold and empty patch, equal to
        `spark/w_swesmith_arm_check.jsonl` issue by issue (`compare_checks.py w`).
-  C1, C2  as in A5, on Nautilus.
+  C1, C2  as in A5, on Nautilus. C2 also checks the mini-swe-agent settings:
+       a command over 60 s is killed and shown with the timeout message;
+       `write_stdin` is not offered; a format error is shown and re-asked;
+       `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT` ends Codex with exit 0;
+       no compaction event in Codex's event log.
   G1, G2  `k8s/gate-job.yaml` with GATE=g1codex / g2codex; they fix
        ADVISOR_VLLM_MEM [TBD] and the step count, 295 or 150 [TBD].
   G, A, U, G eval  as in A5, with `k8s/gate-job.yaml` (GATE=fullcodex) and
