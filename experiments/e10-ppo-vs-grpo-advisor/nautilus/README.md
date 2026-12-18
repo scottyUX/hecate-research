@@ -83,6 +83,12 @@ The G eval serves the base advisor as `advisor-base` and the LoRA export as `adv
    After G1 and G2, copy their run dirs to the bucket (G3) with `./copy_off.sh` from Scott's Mac.
 5. G (`GATE=fullcodex`, one attempt; rerun by hand after a failure and it resumes from the last checkpoint), A, U, G eval.
 
+Admission check, 2026-12-17 (`kubectl apply --dry-run=server`, placeholder image names, nothing
+created): check, download-weights, gate (g1codex and fullcodex), eval and eval-alone Jobs, their pod
+specs, and a session and a grading sandbox pod are all accepted. NRP caps pods without a controller
+at 16 cores / 32 GB: the sandbox pods (2 CPU, 8 GiB by default) are under it; the Job pods have a
+controller. The live PVCs carry `purpose=e10`, `delete-after=2027-01-31` (labelled 2026-12-17).
+
 Example render and apply (only once authorized):
 
 ```bash
