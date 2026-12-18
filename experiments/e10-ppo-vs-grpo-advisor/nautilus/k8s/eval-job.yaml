@@ -1,0 +1,130 @@
+# E10 eval passes on Nautilus (spec §3; A5 arms alonecodex, untrainedcodex, grpoloracodex).
+# Same pod shape as gate-job.yaml with the trainer replaced by eval_e10 and, for U
+# and the G eval, an advisor vLLM sidecar on the second GPU (port 8101, as
+# scripts/e10_serve_advisor.sh on the Spark). eval-alone-job.yaml is this file
+# without the advisor (arm A).
+# Render with ../run_arm.sh u | geval | c (C1 + C2), not by hand.
+# U: base served as "advisor". G eval: base served as "advisor-base" and the
+# LoRA export as module "advisor", so eval_e10 --advisor_model advisor reaches the
+# adapter and check_advisor sees its parent is Qwen2.5-7B-Instruct.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: e10cx-${RUN_TAG}
+  namespace: ${NS}
+  labels: {purpose: e10, delete-after: "${DELETE_AFTER}", app: e10cx, e10cx-eval: "${ARM}"}
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: ${JOB_DEADLINE}   # set per step in run_arm.sh
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels: {purpose: e10, delete-after: "${DELETE_AFTER}", app: e10cx, e10cx-role: main, e10cx-eval: "${ARM}"}
+    spec:
+      serviceAccountName: e10cx-runner
+      restartPolicy: Never
+      imagePullSecrets: [{name: ${PULL_SECRET}}]
+      tolerations: [{key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}]
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - {key: nvidia.com/gpu.product, operator: In, values: [${GPU_PRODUCTS}]}
+                  - {key: kubernetes.io/arch, operator: In, values: [amd64]}
+      volumes:
+        - {name: hf, persistentVolumeClaim: {claimName: ${HF_PVC}, readOnly: true}}
+        - {name: work, persistentVolumeClaim: {claimName: ${WORK_PVC}}}
+        - {name: code, emptyDir: {}}
+        - {name: scripts, configMap: {name: e10cx-scripts, defaultMode: 0755}}
+        - {name: shm-student, emptyDir: {medium: Memory, sizeLimit: 16Gi}}
+        - {name: shm-advisor, emptyDir: {medium: Memory, sizeLimit: 16Gi}}
+      initContainers:
+        - name: code
+          image: ${SERVERS_IMAGE}
+          command: ["sh", "-c", "git clone -q ${AM_REPO} /w/advisor-models && git -C /w/advisor-models checkout -q ${AM_SHA} && git -C /w/advisor-models log --oneline -1"]
+          resources: {requests: {cpu: "1", memory: 1Gi}, limits: {cpu: "1", memory: 1Gi}}
+          volumeMounts: [{name: code, mountPath: /w}]
+        - name: student
+          restartPolicy: Always            # native sidecar
+          image: ${STUDENT_IMAGE}
+          args: ["Qwen/Qwen3-Coder-30B-A3B-Instruct-FP8", "--served-model-name", "student",
+                 "--max-model-len", "65536", "--gpu-memory-utilization", "${STUDENT_GPU_MEM}", "--seed", "0",
+                 "--enable-auto-tool-choice", "--tool-call-parser", "qwen3_coder",
+                 "--host", "127.0.0.1", "--port", "8110"]
+          env: [{name: HF_HUB_OFFLINE, value: "1"}]
+          resources:
+            requests: {cpu: "8", memory: 48Gi, ${GPU_RESOURCE}: 1}
+            limits: {cpu: "8", memory: 48Gi, ${GPU_RESOURCE}: 1}
+          volumeMounts:
+            - {name: hf, mountPath: /root/.cache/huggingface, readOnly: true}
+            - {name: shm-student, mountPath: /dev/shm}
+        - name: eval-server
+          restartPolicy: Always
+          image: ${SERVERS_IMAGE}
+          command: ["sh", "-c", "mkdir -p /w/work/logs/${RUN_TAG}/swesmith-eval && cd /w/work/logs/${RUN_TAG}/swesmith-eval && PYTHONPATH=/w/advisor-models exec /venvs/e10cx-eval/bin/python -m advisor_models.swe_smith.eval_server --host 127.0.0.1 --port 8092"]
+          env: &sandbox-env
+            - {name: E10_CONTAINER_BACKEND, value: k8s}
+            - {name: E10_K8S_NAMESPACE, value: "${NS}"}
+            - {name: E10_K8S_PULL_SECRET, value: "${PULL_SECRET}"}
+            - {name: E10_CODEX_IMAGE, value: "${CODEX_IMAGE}"}
+            - {name: SWESMITH_IMAGE_OVERRIDE, value: "${TENACITY_IMAGE}"}
+            - {name: E10_RUN_LABEL, value: "${RUN_TAG}"}
+            - {name: E10_PURPOSE, value: e10}
+            - {name: E10_DELETE_AFTER, value: "${DELETE_AFTER}"}
+            - {name: E10_OWNER_POD_NAME, valueFrom: {fieldRef: {fieldPath: metadata.name}}}
+            - {name: E10_OWNER_POD_UID, valueFrom: {fieldRef: {fieldPath: metadata.uid}}}
+            - {name: E10_PROXY_HOST, valueFrom: {fieldRef: {fieldPath: status.podIP}}}
+          resources: {requests: {cpu: "4", memory: 8Gi}, limits: {cpu: "4", memory: 8Gi}}
+          volumeMounts: [{name: code, mountPath: /w/advisor-models, subPath: advisor-models}, {name: work, mountPath: /w/work}]
+        - name: agent-server
+          restartPolicy: Always
+          image: ${SERVERS_IMAGE}
+          workingDir: /w/advisor-models
+          command: ["sh", "-c", "exec /venvs/e10cx-agent/bin/python -m advisor_models.swe_smith.codex_agent_server --host 127.0.0.1 --port 8091 --log-dir /w/work/logs/${RUN_TAG}/agent-sessions --student-url http://127.0.0.1:8110/v1"]
+          env: *sandbox-env
+          resources: {requests: {cpu: "4", memory: 8Gi}, limits: {cpu: "4", memory: 8Gi}}
+          volumeMounts: [{name: code, mountPath: /w/advisor-models, subPath: advisor-models}, {name: work, mountPath: /w/work}]
+        - name: advisor                   # BEGIN advisor (U and G eval only)
+          restartPolicy: Always
+          image: ${STUDENT_IMAGE}
+          command: ["sh", "-c", "exec vllm serve Qwen/Qwen2.5-7B-Instruct --served-model-name ${ADVISOR_BASE_NAME} --max-model-len 32768 --gpu-memory-utilization ${ADVISOR_EVAL_MEM} --seed 0 --host 127.0.0.1 --port 8101 ${ADVISOR_EXTRA}"]
+          env: [{name: HF_HUB_OFFLINE, value: "1"}]
+          resources:
+            requests: {cpu: "8", memory: 48Gi, ${GPU_RESOURCE}: 1}
+            limits: {cpu: "8", memory: 48Gi, ${GPU_RESOURCE}: 1}
+          volumeMounts:
+            - {name: hf, mountPath: /root/.cache/huggingface, readOnly: true}
+            - {name: work, mountPath: /w/work}
+            - {name: shm-advisor, mountPath: /dev/shm}   # END advisor
+      containers:
+        - name: eval
+          image: ${SERVERS_IMAGE}
+          workingDir: /w/advisor-models
+          command: ["bash", "-c"]
+          args:
+            - |
+              set -euo pipefail
+              test "$(git rev-parse HEAD)" = "$(git rev-parse ${AM_SHA})" && test -z "$(git status --porcelain)"
+              for u in 8110/v1/models 8092/health 8091/health ${ADVISOR_HEALTH}; do
+                t0=$SECONDS
+                until curl -sf -m 5 "http://127.0.0.1:$u" >/dev/null; do
+                  [ $((SECONDS - t0)) -lt 1800 ] || { echo "$u did not come up in 30 min; stopping so the GPUs are released" >&2; exit 1; }
+                  sleep 10
+                done; echo "up: $u"
+              done
+              python3 /scripts/c1_vllm_check.py http://127.0.0.1:8110/v1   # C1, seconds
+              for p in ${PASSES}; do
+                /venvs/e10cx-agent/bin/python -m advisor_models.swe_smith.eval_e10 --arm ${ARM} --pass "$p" \
+                  --out_root /w/work/evals --student_url http://127.0.0.1:8110/v1 \
+                  --advisor_url http://127.0.0.1:8101/v1 --agent_log_dir /w/work/logs/${RUN_TAG}/agent-sessions \
+                  ${EVAL_EXTRA} 2>&1 | tee -a /w/work/logs/${RUN_TAG}/eval-pass-$p.log
+              done
+          env:
+            - {name: AGENT_SERVER_URL, value: "http://127.0.0.1:8091"}
+            - {name: EVAL_SERVER_URL, value: "http://127.0.0.1:8092"}
+            - {name: AGENT_MODEL, value: hosted_vllm/student}
+            - {name: E10_SESSION_CREATE_TIMEOUT, value: "900"}
+            - {name: SWESMITH_IMAGE_OVERRIDE, value: "${TENACITY_IMAGE}"}
+          resources: {requests: {cpu: "4", memory: 8Gi}, limits: {cpu: "4", memory: 8Gi}}
+          volumeMounts: [{name: code, mountPath: /w/advisor-models, subPath: advisor-models}, {name: work, mountPath: /w/work}, {name: scripts, mountPath: /scripts}]

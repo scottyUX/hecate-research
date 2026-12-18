@@ -1,0 +1,111 @@
+# E10 training gate on Nautilus: G1 / G2 / G (fullcodex). One pod = the Spark box:
+#   sidecars  student (GPU 0, :8110), eval-server (:8092), agent-server (:8091)
+#   main      trainer (GPU 1) running nautilus/run_gate.sh
+# Session and grading containers are separate CPU pods the sidecars start
+# (container_backend.py, ServiceAccount e10cx-runner), owned by this pod.
+# Render: GATE=g1codex ADVISOR_VLLM_MEM=0.30 E10_TOTAL_STEPS=- JOB_DEADLINE=21600 ../render.sh gate-job.yaml
+# NOT authorized to apply until the user gives permission for that gate.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: e10cx-${GATE}
+  namespace: ${NS}
+  labels: {purpose: e10, delete-after: "${DELETE_AFTER}", app: e10cx, e10cx-gate: "${GATE}"}
+spec:
+  backoffLimit: 0   # no automatic retry; rerun fullcodex by hand, it resumes (resume_mode=latest)
+  activeDeadlineSeconds: ${JOB_DEADLINE}   # set per step in run_arm.sh
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels: {purpose: e10, delete-after: "${DELETE_AFTER}", app: e10cx, e10cx-role: main, e10cx-gate: "${GATE}"}
+    spec:
+      serviceAccountName: e10cx-runner
+      restartPolicy: Never
+      imagePullSecrets: [{name: ${PULL_SECRET}}]
+      tolerations: [{key: nvidia.com/gpu, operator: Exists, effect: NoSchedule}]
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - {key: nvidia.com/gpu.product, operator: In, values: [${GPU_PRODUCTS}]}
+                  - {key: kubernetes.io/arch, operator: In, values: [amd64]}
+      volumes:
+        - {name: hf, persistentVolumeClaim: {claimName: ${HF_PVC}, readOnly: true}}
+        - {name: work, persistentVolumeClaim: {claimName: ${WORK_PVC}}}
+        - {name: code, emptyDir: {}}
+        - {name: scripts, configMap: {name: e10cx-scripts, defaultMode: 0755}}
+        - {name: shm-student, emptyDir: {medium: Memory, sizeLimit: 16Gi}}
+        - {name: shm-trainer, emptyDir: {medium: Memory, sizeLimit: 16Gi}}
+      initContainers:
+        - name: code
+          image: ${SERVERS_IMAGE}
+          command: ["sh", "-c", "git clone -q ${AM_REPO} /w/advisor-models && git -C /w/advisor-models checkout -q ${AM_SHA} && git -C /w/advisor-models log --oneline -1"]
+          resources: {requests: {cpu: "1", memory: 1Gi}, limits: {cpu: "1", memory: 1Gi}}
+          volumeMounts: [{name: code, mountPath: /w}]
+        - name: student
+          restartPolicy: Always            # native sidecar
+          image: ${STUDENT_IMAGE}
+          # GPU busy % every 30 s (Scott, PR #84: both GPUs must stay above 40% in the first short GPU run)
+          command: ["sh", "-c", "mkdir -p /w/work/logs/${GATE} && (while sleep 30; do nvidia-smi --query-gpu=timestamp,index,utilization.gpu,memory.used --format=csv,noheader >> /w/work/logs/${GATE}/gpu-util-student.csv; done) & exec vllm serve \"$@\"", "sh"]
+          args: ["Qwen/Qwen3-Coder-30B-A3B-Instruct-FP8", "--served-model-name", "student",
+                 "--max-model-len", "65536", "--gpu-memory-utilization", "${STUDENT_GPU_MEM}", "--seed", "0",
+                 "--enable-auto-tool-choice", "--tool-call-parser", "qwen3_coder",
+                 "--host", "127.0.0.1", "--port", "8110"]
+          env: [{name: HF_HUB_OFFLINE, value: "1"}]
+          resources:
+            requests: {cpu: "8", memory: 48Gi, ${GPU_RESOURCE}: 1}
+            limits: {cpu: "8", memory: 48Gi, ${GPU_RESOURCE}: 1}
+          volumeMounts:
+            - {name: hf, mountPath: /root/.cache/huggingface, readOnly: true}
+            - {name: work, mountPath: /w/work}
+            - {name: shm-student, mountPath: /dev/shm}
+        - name: eval-server
+          restartPolicy: Always
+          image: ${SERVERS_IMAGE}
+          command: ["sh", "-c", "mkdir -p /w/work/logs/${GATE}/swesmith-eval && cd /w/work/logs/${GATE}/swesmith-eval && PYTHONPATH=/w/advisor-models exec /venvs/e10cx-eval/bin/python -m advisor_models.swe_smith.eval_server --host 127.0.0.1 --port 8092"]
+          env: &sandbox-env
+            - {name: E10_CONTAINER_BACKEND, value: k8s}
+            - {name: E10_K8S_NAMESPACE, value: "${NS}"}
+            - {name: E10_K8S_PULL_SECRET, value: "${PULL_SECRET}"}
+            - {name: E10_CODEX_IMAGE, value: "${CODEX_IMAGE}"}
+            - {name: SWESMITH_IMAGE_OVERRIDE, value: "${TENACITY_IMAGE}"}
+            - {name: E10_RUN_LABEL, value: "${GATE}"}
+            - {name: E10_PURPOSE, value: e10}
+            - {name: E10_DELETE_AFTER, value: "${DELETE_AFTER}"}
+            - {name: E10_OWNER_POD_NAME, valueFrom: {fieldRef: {fieldPath: metadata.name}}}
+            - {name: E10_OWNER_POD_UID, valueFrom: {fieldRef: {fieldPath: metadata.uid}}}
+            - {name: E10_PROXY_HOST, valueFrom: {fieldRef: {fieldPath: status.podIP}}}
+          resources: {requests: {cpu: "4", memory: 8Gi}, limits: {cpu: "4", memory: 8Gi}}
+          volumeMounts: [{name: code, mountPath: /w/advisor-models, subPath: advisor-models}, {name: work, mountPath: /w/work}]
+        - name: agent-server
+          restartPolicy: Always
+          image: ${SERVERS_IMAGE}
+          workingDir: /w/advisor-models
+          command: ["sh", "-c", "exec /venvs/e10cx-agent/bin/python -m advisor_models.swe_smith.codex_agent_server --host 127.0.0.1 --port 8091 --log-dir /w/work/logs/${GATE}/agent-sessions --student-url http://127.0.0.1:8110/v1"]
+          env: *sandbox-env
+          resources: {requests: {cpu: "4", memory: 8Gi}, limits: {cpu: "4", memory: 8Gi}}
+          volumeMounts: [{name: code, mountPath: /w/advisor-models, subPath: advisor-models}, {name: work, mountPath: /w/work}]
+      containers:
+        - name: trainer
+          image: ${TRAINER_IMAGE}
+          command: ["bash", "-c", "mkdir -p /w/work/logs/${GATE} && (while sleep 30; do nvidia-smi --query-gpu=timestamp,index,utilization.gpu,memory.used --format=csv,noheader >> /w/work/logs/${GATE}/gpu-util-trainer.csv; done) & exec bash /scripts/run_gate.sh \"$@\"", "bash",
+                    "${GATE}", "${ADVISOR_VLLM_MEM}", "${E10_TOTAL_STEPS}"]
+          env:
+            - {name: AM_SHA_EXPECTED, value: "${AM_SHA}"}
+            - {name: E10_SESSION_CREATE_TIMEOUT, value: "900"}   # session = pod (schedule + pull)
+            - {name: TRAINER_IMAGE_REF, value: "${TRAINER_IMAGE}"}
+            - {name: STUDENT_IMAGE_REF, value: "${STUDENT_IMAGE}"}
+            - {name: STUDENT_GPU_MEM, value: "${STUDENT_GPU_MEM}"}
+            - {name: SWESMITH_IMAGE_OVERRIDE, value: "${TENACITY_IMAGE}"}
+            - {name: E10_CODEX_IMAGE, value: "${CODEX_IMAGE}"}
+            - {name: NODE_NAME, valueFrom: {fieldRef: {fieldPath: spec.nodeName}}}
+          resources:
+            requests: {cpu: "16", memory: 96Gi, ${GPU_RESOURCE}: 1}
+            limits: {cpu: "16", memory: 96Gi, ${GPU_RESOURCE}: 1}
+          volumeMounts:
+            - {name: hf, mountPath: /root/.cache/huggingface, readOnly: true}
+            - {name: code, mountPath: /w/advisor-models, subPath: advisor-models}
+            - {name: work, mountPath: /w/work}
+            - {name: scripts, mountPath: /scripts}
+            - {name: shm-trainer, mountPath: /dev/shm}

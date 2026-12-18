@@ -616,3 +616,151 @@ amendment), the A and U eval passes, and any full training run. G's full
 run also waits for P's G1: if P does not fit, §7 drops the student to
 Qwen3-8B for every arm, and a G run on the 30B student would have to be
 redone.
+
+Amendment A5 — the Codex harness's G, A and U; P and P6 dropped (2026-11-23)
+------------------------------------------------------------------------------
+Recorded by Krishna Kasturi, 23 Nov 2026: Scott and Sanath gave Krishna full
+permission to run E10 as Krishna chooses. Replaces the unrecorded drafts
+(A5/A6 in `~/e10-work/amendment-drafts-A5-A6.md`, A7 in
+`~/e10-cx-work/drafts/amendment-codex-eval-modes.md`).
+
+Arms. G, A and U only, with the Codex CLI harness (0.164) in place of
+mini-swe-agent. P and P6 are dropped, so Q10.1, Q10.5 and Q10.6 (PPO vs
+GRPO) and the critic comparisons in Q10.4 are not answered; E10 answers
+Q10.2 and Q10.3 for G, and Q10.4's descriptive training numbers. A4's
+condition that G's full run waits for P's G1 no longer applies, and the
+student stays Qwen3-Coder-30B-A3B-Instruct-FP8. The mini-swe-agent arms
+(`alone`, `untrained`, `grpolora`) stay unauthorized.
+
+Harness. advisor-models `krishna/e10-codex` (Krishna's fork,
+`KKasturi-Coder/advisor-models`), not `main`: `codex_agent_server.py` serves
+`agent_server.py`'s API; a per-session proxy holds the student before its
+first step and every 5 steps for the advisor's advice, puts the advice on the
+last input item, offers only the shell tool, and caps the run at 40 steps.
+Known differences from mini-swe-agent, recorded and not fixed: Codex's own
+system prompt, a 10 s command yield (mini-swe-agent: 60 s), and Codex's
+history compaction. E7's numbers are therefore context only; A sets this
+harness's baseline.
+
+Trainer. G1's out-of-memory fix, `spark_oom.lean_forward` (advisor-models
+`e3892d0`, PR scottyUX/advisor-models#6), is on in every run. It changes no
+spec quantity, only which intermediate tensors exist.
+
+Authorized, on the Spark only, after the other lab user's GPU job has ended,
+in this order; each step stops on any failure:
+  C1  vLLM check: `e10cx-student` with one Codex request, checking that vLLM
+      0.20 accepts it and returns Qwen3-Coder tool calls correctly.
+  C2  One live Codex session on one training issue, with the advisor.
+  G1  `gate_run_codex.sh g1codex <mem>`: one training step; fixes
+      `ADVISOR_VLLM_MEM`.
+  G2  `gate_run_codex.sh g2codex <mem>`: three steps; fixes the step count,
+      295 or 150 (spec §3).
+  G   `gate_run_codex.sh fullcodex <mem> <295|150>`:
+      `exp-10_arm-grpoloracodex_split-tenacitytrain_seed-0`.
+  A, U  `eval_e10 --arm alonecodex|untrainedcodex`, passes 1–3 on the 49
+      test issues. They do not depend on G and may run before it.
+  G eval  `eval_e10 --arm grpoloracodex`, passes 1–3, on G's final export.
+The values G1 and G2 fix are written into this amendment when known:
+ADVISOR_VLLM_MEM [TBD], step count [TBD].
+
+Amendment A6 — DRAFT, NOT RECORDED: E10 moves from the Spark to Nautilus (2026-11-30)
+-----------------------------------------------------------------------------------
+Draft by Krishna Kasturi with Claude Code, 30 Nov 2026, for review. Nothing
+below is authorized until this heading loses "DRAFT, NOT RECORDED" in a
+commit that says who approved it.
+
+Why. The Spark cannot give E10 the compute it needs: G1 attempts 1–7 ran out
+of the GB10's 128 GB unified memory, and attempt 7's projection was 4.3–8.5
+days of generation per arm. A5's arms G, A and U move to the NRP Nautilus
+cluster (namespace `ucsc-nath-lab`).
+
+What changes (hardware and plumbing only):
+  - Hardware. One pod per run with two discrete x86 GPUs: the student on one
+    (vLLM `--gpu-memory-utilization` 0.90 instead of 0.40 of the shared GB10),
+    the trainer (or, for U and the G eval, the advisor vLLM) on the other.
+    GPU type: [TBD at N0: A100-80GB if the namespace gets A100 quota, else
+    L40/L40S 48 GB]. Session and grading containers run as CPU pods.
+  - Images. x86 builds of the same software: vLLM `v0.20.0` (student),
+    upstream SkyRL `3e8700f` from `spark/skyrl-upstream.Dockerfile` (trainer),
+    E7's own x86 Tenacity image `jyangballin/swesmith.x86_64.jd_1776_tenacity.0d40e76f`
+    (A3: grades 105/105 identically to the ARM build), Codex CLI 0.164.0
+    (x86_64 musl release package). Digests recorded at N0 in `nautilus/README.md`.
+  - Containers. advisor-models `krishna/e10-nautilus`: `container_backend.py`
+    (sandbox containers as pods, driven with kubectl), `swesmith_k8s.py`
+    (swesmith's grader with a pod in place of a Docker container; test
+    command, log parser and report unchanged). The Codex proxy listens on the
+    pod IP instead of 127.0.0.1. Session creation may take up to 900 s
+    (pod scheduling and image pull) instead of 120 s. Every pod carries the
+    namespace's `purpose` and `delete-after` labels (advisor-models
+    `4445576`, the commit the Nautilus runs use; `env.sh` AM_SHA).
+  - Memory. `spark_resident` (no CPU offload, no vLLM sleep) is off: on a
+    discrete GPU upstream's offload and sleep free memory as designed.
+    `spark_oom.lean_forward` stays on (A5). `trainer.flash_attn=false` and
+    `trainer.remove_microbatch_padding=false` stay as on the Spark, so the
+    trainer's code path is the one G1 attempt 7 ran.
+  - Student FP8. On Ampere (A100) vLLM runs the FP8 checkpoint with Marlin
+    weight-only kernels (Spark: Cutlass FP8); on Ada (L40/L40S) natively.
+  - Grading containers have the cluster network (Spark G0b: `--network none`).
+  - Harness made like mini-swe-agent (advisor-models `2d3dae1`). A5 recorded
+    three differences from mini-swe-agent as not fixed: Codex's own system
+    prompt, a 10 s command yield, and Codex's history compaction. All three
+    are now fixed, and the rest of the student's view follows mini-swe-agent
+    too (`codex_mini.py`):
+      * system prompt and task message: mini-swe-agent's `default.yaml`
+        templates, with only the lines about the ```bash block reworded for
+        the exec_command tool call. Codex's prompt, its skills/permissions
+        blocks and its `<environment_context>` message are not sent. E7's
+        Codex instruction ("Edit non-test source files only; do not modify
+        the tests") is dropped, as mini-swe-agent has none.
+      * commands: 60 s timeout, then killed (`unified_exec` off through
+        `/etc/codex/requirements.toml`, so `exec_command` runs one-shot; the
+        proxy sets `timeout_ms`). Results shown as mini-swe-agent's
+        `<returncode>`/`<output>` observation, with its 10,000-character
+        head/tail rule and its timeout message, word for word.
+      * format errors: a reply with no exec_command call, or several, gets
+        mini-swe-agent's format error, costs a step, and the student is
+        asked again; Codex does not see it (A5: a reply with no call ended
+        the session; extra calls were dropped and the first one run).
+      * finishing: `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT`, as in
+        mini-swe-agent; the proxy then ends Codex's turn.
+      * no compaction (Codex is told a 100M-token context); replies capped
+        at 8,192 tokens, mini-swe-agent's.
+      * the advisor's observation and the session log are in
+        mini-swe-agent's message format.
+    What still differs and cannot be changed: the student acts through an
+    `exec_command` tool call, not a ```bash block in its text (Codex runs only
+    tool calls), and results come back as tool responses, not user messages.
+    Sampling: neither harness sends temperature or top_p (vLLM defaults).
+    These settings come from reading the Codex 0.164 source, not from a run;
+    C2 checks them (below).
+
+What does not change: arms (G, A, U), models, the 56/49 issues, every §2–§3
+setting (LoRA, GRPO, lengths, sampling, seeds, batch sizes, 9 advisor turns,
+5 student steps per turn, 40-step cap), rewards, run ids, the eval protocol,
+and the order of the gates.
+
+Gates, in order; each stops on any failure and needs its own go-ahead:
+  N0   setup: namespace RBAC (Role for pod create/exec), PVCs, images built,
+       mirrored and pinned, weights downloaded; `nvidia-smi` driver >= 580 on
+       the target GPU nodes (CUDA 13 images).
+  G0b' `nautilus/g0b_check_k8s.py`, 105 issues in pods, equal to
+       `spark/g0b_x86_64.jsonl` issue by issue (`compare_checks.py g0b`).
+  W'   E7's grader through `swesmith_k8s`, gold and empty patch, equal to
+       `spark/w_swesmith_arm_check.jsonl` issue by issue (`compare_checks.py w`).
+  C1, C2  as in A5, on Nautilus. C2 also checks the mini-swe-agent settings:
+       a command over 60 s is killed and shown with the timeout message;
+       `write_stdin` is not offered; a format error is shown and re-asked;
+       `echo COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT` ends Codex with exit 0;
+       no compaction event in Codex's event log.
+  G1, G2  `k8s/gate-job.yaml` with GATE=g1codex / g2codex; they fix
+       ADVISOR_VLLM_MEM [TBD] and the step count, 295 or 150 [TBD].
+       G1 also checks GPU use (Scott, PR #84): the student and trainer
+       containers write `nvidia-smi` utilization every 30 s to
+       `logs/<gate>/gpu-util-{student,trainer}.csv`; over the training step
+       each GPU's mean must be above 40%, or the pod shape is revisited
+       before G2.
+  G, A, U, G eval  as in A5, with `k8s/gate-job.yaml` (GATE=fullcodex) and
+       `k8s/eval-job.yaml` / `k8s/eval-alone-job.yaml`.
+
+E10 numbers from the Spark: none exist (no E10 pass or training step
+completed there), so no result is compared across the two platforms.
