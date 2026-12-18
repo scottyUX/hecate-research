@@ -1,38 +1,67 @@
-# NRP GitLab (gitlab.nrp-nautilus.io) project for the E10 images. Copy this
-# directory, ../../spark/skyrl-upstream.Dockerfile, ../../spark/flash_attn_2_cuda.py
-# and advisor-models' configs/e10_eval_requirements.txt into the project root.
-stages: [build, mirror]
+# NRP GitLab (gitlab.nrp-nautilus.io) project for the E10 images. Project root =
+# this directory plus ../../spark/skyrl-upstream.Dockerfile,
+# ../../spark/flash_attn_2_cuda.py and advisor-models' configs/e10_eval_requirements.txt.
+# The last job writes digests.txt (artifact): the five @sha256 refs for env.sh.
+stages: [fetch, build, mirror, digests]
 variables:
   SKYRL_SHA: 3e8700f
 
+# kaniko's debug image has no git, so SkyRL is cloned here and handed over as an artifact.
+skyrl-src:
+  stage: fetch
+  image: alpine/git:2.45.2
+  script:
+    - git clone -q https://github.com/NovaSky-AI/SkyRL.git SkyRL && git -C SkyRL checkout -q $SKYRL_SHA
+    - git -C SkyRL log --oneline -1 && rm -rf SkyRL/.git
+  artifacts: {paths: [SkyRL/], expire_in: 1 day}
+
 .kaniko:
   stage: build
-  image: {name: gcr.io/kaniko-project/executor:v1.23.2-debug, entrypoint: [""]}
+  image: {name: "gcr.io/kaniko-project/executor:v1.23.2-debug", entrypoint: [""]}
   before_script:
     - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
 
 codex:
   extends: .kaniko
-  script: [/kaniko/executor --context . --dockerfile codex.Dockerfile --destination $CI_REGISTRY_IMAGE/e10cx-codex:0.164.0]
+  needs: []
+  script:
+    - /kaniko/executor --context . --dockerfile codex.Dockerfile --destination $CI_REGISTRY_IMAGE/e10cx-codex:0.164.0
 
 servers:
   extends: .kaniko
-  script: [/kaniko/executor --context . --dockerfile servers.Dockerfile --destination $CI_REGISTRY_IMAGE/e10cx-servers:1]
+  needs: []
+  script:
+    - /kaniko/executor --context . --dockerfile servers.Dockerfile --destination $CI_REGISTRY_IMAGE/e10cx-servers:1
 
 trainer:
   extends: .kaniko
+  needs: [skyrl-src]
   script:
-    - apk add --no-cache git 2>/dev/null || true
-    - git clone https://github.com/NovaSky-AI/SkyRL.git SkyRL && git -C SkyRL checkout $SKYRL_SHA
     - /kaniko/executor --context . --dockerfile skyrl-upstream.Dockerfile --custom-platform linux/amd64
       --destination $CI_REGISTRY_IMAGE/skyrl-upstream-e10:3e8700f-amd64 --compressed-caching=false --snapshot-mode=redo
 
 mirror:
   stage: mirror
-  image: {name: gcr.io/go-containerregistry/crane:debug, entrypoint: [""]}
+  needs: []
+  image: {name: "gcr.io/go-containerregistry/crane:debug", entrypoint: [""]}
   script:
     - crane auth login $CI_REGISTRY -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD
     - crane copy --platform linux/amd64 vllm/vllm-openai:v0.20.0 $CI_REGISTRY_IMAGE/vllm-openai:v0.20.0
     - crane copy --platform linux/amd64 jyangballin/swesmith.x86_64.jd_1776_tenacity.0d40e76f:latest
       $CI_REGISTRY_IMAGE/swesmith.x86_64.jd_1776_tenacity.0d40e76f:e10
-    - crane digest $CI_REGISTRY_IMAGE/swesmith.x86_64.jd_1776_tenacity.0d40e76f:e10
+
+digests:
+  stage: digests
+  needs: [codex, servers, trainer, mirror]
+  image: {name: "gcr.io/go-containerregistry/crane:debug", entrypoint: [""]}
+  script:
+    - crane auth login $CI_REGISTRY -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD
+    - |
+      for pair in STUDENT_IMAGE=vllm-openai:v0.20.0 TRAINER_IMAGE=skyrl-upstream-e10:3e8700f-amd64 \
+                  SERVERS_IMAGE=e10cx-servers:1 CODEX_IMAGE=e10cx-codex:0.164.0 \
+                  TENACITY_IMAGE=swesmith.x86_64.jd_1776_tenacity.0d40e76f:e10; do
+        var=${pair%%=*}; ref=${pair#*=}
+        echo "export $var=$CI_REGISTRY_IMAGE/${ref%%:*}@$(crane digest $CI_REGISTRY_IMAGE/$ref)   # $ref" >> digests.txt
+      done
+    - cat digests.txt
+  artifacts: {paths: [digests.txt], expire_in: 90 days}

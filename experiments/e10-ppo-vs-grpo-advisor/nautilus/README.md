@@ -78,6 +78,9 @@ The G eval serves the base advisor as `advisor-base` and the LoRA export as `adv
 2. G0b' + W': `k8s/check-job.yaml`. Both comparisons must report 0 differences.
 3. C1, C2.
 4. G1, G2: `k8s/gate-job.yaml`, one attempt each. Write ADVISOR_VLLM_MEM and the step count into A6.
+   G1 must also show both GPUs above 40% busy on average
+   (`logs/g1codex/gpu-util-{student,trainer}.csv`, sampled every 30 s).
+   After G1 and G2, copy their run dirs to the bucket (G3) with `./copy_off.sh` from Scott's Mac.
 5. G (`GATE=fullcodex`, one attempt; rerun by hand after a failure and it resumes from the last checkpoint), A, U, G eval.
 
 Example render and apply (only once authorized):

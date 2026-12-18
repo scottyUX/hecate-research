@@ -690,7 +690,9 @@ What changes (hardware and plumbing only):
     (swesmith's grader with a pod in place of a Docker container; test
     command, log parser and report unchanged). The Codex proxy listens on the
     pod IP instead of 127.0.0.1. Session creation may take up to 900 s
-    (pod scheduling and image pull) instead of 120 s.
+    (pod scheduling and image pull) instead of 120 s. Every pod carries the
+    namespace's `purpose` and `delete-after` labels (advisor-models
+    `4445576`, the commit the Nautilus runs use; `env.sh` AM_SHA).
   - Memory. `spark_resident` (no CPU offload, no vLLM sleep) is off: on a
     discrete GPU upstream's offload and sleep free memory as designed.
     `spark_oom.lean_forward` stays on (A5). `trainer.flash_attn=false` and
@@ -752,6 +754,11 @@ Gates, in order; each stops on any failure and needs its own go-ahead:
        no compaction event in Codex's event log.
   G1, G2  `k8s/gate-job.yaml` with GATE=g1codex / g2codex; they fix
        ADVISOR_VLLM_MEM [TBD] and the step count, 295 or 150 [TBD].
+       G1 also checks GPU use (Scott, PR #84): the student and trainer
+       containers write `nvidia-smi` utilization every 30 s to
+       `logs/<gate>/gpu-util-{student,trainer}.csv`; over the training step
+       each GPU's mean must be above 40%, or the pod shape is revisited
+       before G2.
   G, A, U, G eval  as in A5, with `k8s/gate-job.yaml` (GATE=fullcodex) and
        `k8s/eval-job.yaml` / `k8s/eval-alone-job.yaml`.
 

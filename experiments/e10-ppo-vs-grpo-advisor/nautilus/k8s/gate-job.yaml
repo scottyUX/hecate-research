@@ -46,6 +46,8 @@ spec:
         - name: student
           restartPolicy: Always            # native sidecar
           image: ${STUDENT_IMAGE}
+          # GPU busy % every 30 s (Scott, PR #84: both GPUs must stay above 40% in the first short GPU run)
+          command: ["sh", "-c", "mkdir -p /w/work/logs/${GATE} && (while sleep 30; do nvidia-smi --query-gpu=timestamp,index,utilization.gpu,memory.used --format=csv,noheader >> /w/work/logs/${GATE}/gpu-util-student.csv; done) & exec vllm serve \"$@\"", "sh"]
           args: ["Qwen/Qwen3-Coder-30B-A3B-Instruct-FP8", "--served-model-name", "student",
                  "--max-model-len", "65536", "--gpu-memory-utilization", "${STUDENT_GPU_MEM}", "--seed", "0",
                  "--enable-auto-tool-choice", "--tool-call-parser", "qwen3_coder",
@@ -56,6 +58,7 @@ spec:
             limits: {cpu: "8", memory: 48Gi, ${GPU_RESOURCE}: 1}
           volumeMounts:
             - {name: hf, mountPath: /root/.cache/huggingface, readOnly: true}
+            - {name: work, mountPath: /w/work}
             - {name: shm-student, mountPath: /dev/shm}
         - name: eval-server
           restartPolicy: Always
@@ -68,6 +71,8 @@ spec:
             - {name: E10_CODEX_IMAGE, value: "${CODEX_IMAGE}"}
             - {name: SWESMITH_IMAGE_OVERRIDE, value: "${TENACITY_IMAGE}"}
             - {name: E10_RUN_LABEL, value: "${GATE}"}
+            - {name: E10_PURPOSE, value: e10}
+            - {name: E10_DELETE_AFTER, value: "${DELETE_AFTER}"}
             - {name: E10_OWNER_POD_NAME, valueFrom: {fieldRef: {fieldPath: metadata.name}}}
             - {name: E10_OWNER_POD_UID, valueFrom: {fieldRef: {fieldPath: metadata.uid}}}
             - {name: E10_PROXY_HOST, valueFrom: {fieldRef: {fieldPath: status.podIP}}}
@@ -84,7 +89,8 @@ spec:
       containers:
         - name: trainer
           image: ${TRAINER_IMAGE}
-          command: ["bash", "/scripts/run_gate.sh", "${GATE}", "${ADVISOR_VLLM_MEM}", "${E10_TOTAL_STEPS}"]
+          command: ["bash", "-c", "mkdir -p /w/work/logs/${GATE} && (while sleep 30; do nvidia-smi --query-gpu=timestamp,index,utilization.gpu,memory.used --format=csv,noheader >> /w/work/logs/${GATE}/gpu-util-trainer.csv; done) & exec bash /scripts/run_gate.sh \"$@\"", "bash",
+                    "${GATE}", "${ADVISOR_VLLM_MEM}", "${E10_TOTAL_STEPS}"]
           env:
             - {name: AM_SHA_EXPECTED, value: "${AM_SHA}"}
             - {name: E10_SESSION_CREATE_TIMEOUT, value: "900"}   # session = pod (schedule + pull)

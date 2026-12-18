@@ -10,8 +10,10 @@
 
 Build and mirror in an NRP GitLab project (`.gitlab-ci.yml` here; kaniko and
 crane, no Docker daemon). Mirroring keeps Docker Hub rate limits away from the
-~32 session pods a training step starts. After N0, replace each tag in
-`env.sh` with its `@sha256:` digest and record the digests in `../README.md`.
+~32 session pods a training step starts. The last CI job (`digests`) writes
+`digests.txt`: five `export ...@sha256:...` lines to paste over the image lines in
+`env.sh`; record the digests in `../README.md` too. kaniko has no git, so the
+`skyrl-src` job clones SkyRL at `3e8700f` and hands it to the trainer build.
 
 CUDA 13 images (`STUDENT_IMAGE`, `TRAINER_IMAGE`) need NVIDIA driver >= 580 on the
 GPU node: N0 checks `nvidia-smi` on the target nodes before anything else.

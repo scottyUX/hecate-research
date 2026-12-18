@@ -70,6 +70,8 @@ spec:
             - {name: E10_CODEX_IMAGE, value: "${CODEX_IMAGE}"}
             - {name: SWESMITH_IMAGE_OVERRIDE, value: "${TENACITY_IMAGE}"}
             - {name: E10_RUN_LABEL, value: "${RUN_TAG}"}
+            - {name: E10_PURPOSE, value: e10}
+            - {name: E10_DELETE_AFTER, value: "${DELETE_AFTER}"}
             - {name: E10_OWNER_POD_NAME, valueFrom: {fieldRef: {fieldPath: metadata.name}}}
             - {name: E10_OWNER_POD_UID, valueFrom: {fieldRef: {fieldPath: metadata.uid}}}
             - {name: E10_PROXY_HOST, valueFrom: {fieldRef: {fieldPath: status.podIP}}}

@@ -13,7 +13,7 @@ export CODEX_IMAGE=$REGISTRY/e10cx-codex:0.164.0               # images/codex.Do
 export TENACITY_IMAGE=$REGISTRY/swesmith.x86_64.jd_1776_tenacity.0d40e76f:e10  # mirror of E7's image
 # Code: advisor-models commit the run uses (clean checkout, as AM_SHA_EXPECTED on the Spark).
 export AM_REPO=https://github.com/KKasturi-Coder/advisor-models.git
-export AM_SHA=2b1a1915db3aad8604b1442293b237e324a920b2
+export AM_SHA=4445576c456eb1a799f510976a0eb6f16c9926aa
 # GPUs. Default: generic nvidia.com/gpu on 48 GB L40/L40S nodes (what the
 # namespace can schedule today). With A100 quota: GPU_RESOURCE=nvidia.com/a100,
 # GPU_PRODUCTS=NVIDIA-A100-SXM4-80GB,NVIDIA-A100-80GB-PCIe.

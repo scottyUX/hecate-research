@@ -58,6 +58,8 @@ spec:
             - {name: E10_K8S_NAMESPACE, value: "${NS}"}
             - {name: E10_K8S_PULL_SECRET, value: "${PULL_SECRET}"}
             - {name: E10_RUN_LABEL, value: checks}
+            - {name: E10_PURPOSE, value: e10}
+            - {name: E10_DELETE_AFTER, value: "${DELETE_AFTER}"}
             - {name: E10_OWNER_POD_NAME, valueFrom: {fieldRef: {fieldPath: metadata.name}}}
             - {name: E10_OWNER_POD_UID, valueFrom: {fieldRef: {fieldPath: metadata.uid}}}
           resources: {requests: {cpu: "4", memory: 8Gi}, limits: {cpu: "4", memory: 8Gi}}
